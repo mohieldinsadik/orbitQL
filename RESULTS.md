@@ -67,7 +67,7 @@ never seen. Pass rule: cross-sensor accuracy ≥ 90% of same-sensor accuracy at 
 
 - 64 B: 60.8% cross-sensor vs 63.3% same-sensor → **96%, pass**.
 - Same exact place retrieved first 26% of the time among 1,757 candidates (chance 0.06%).
-- A first attempt with 22 regions failed; diversity of training regions is what made it work.
+- A first attempt with far fewer regions failed; diversity of training regions is what made it work.
 
 ## 5. Radar (Sentinel-1 ↔ Sentinel-2) — research
 
