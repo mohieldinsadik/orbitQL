@@ -69,9 +69,13 @@ never seen. Pass rule: cross-sensor accuracy ≥ 90% of same-sensor accuracy at 
 - Same exact place retrieved first 26% of the time among 1,757 candidates (chance 0.06%).
 - A first attempt with far fewer regions failed; diversity of training regions is what made it work.
 
-## 5. Radar (Sentinel-1 ↔ Sentinel-2) — research
+## 5. Radar (Sentinel-1 ↔ Sentinel-2) — measured, method not public
 
-4,472 real pairs from 54 regions (16 unseen regions in test). Pass rule: ≥ 80% of the optical reference.
+Pass rule: radar-to-optical accuracy ≥ 90% of the optical reference at 64 bytes, on regions never used.
 
-- 64 B: 52.8% radar-to-optical vs 68.4% optical-to-optical → **77%, below the rule**.
-- A classifier trained on radar alone reaches 53.4%: the limit is what radar sees, not the alignment.
+- **Second test: 93%, pass.** Alignment learned on 54 regions (4,472 real pairs), tested on 36 regions never used
+  in any OrbitQL test (2,964 pairs): 65.2% radar-to-optical vs 70.1% optical-to-optical at 64 B. A classifier
+  trained on radar alone reaches 60.3%.
+- First test: 77%, below the rule (38 training regions, 16 test regions).
+- Limit: finding the exact same place from a radar tile is still weak (0.6%, chance 0.03%). Radar works for
+  searching types of land cover, not yet for matching a specific place.
