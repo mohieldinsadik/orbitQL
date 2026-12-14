@@ -38,6 +38,22 @@ within 1 point of the full data at K = 20.
 16 bytes pass the rule; 8 bytes do not. The 64-byte format stays the v0.1 standard because the onboard and
 cross-satellite results below were measured at 64 bytes.
 
+## 1c. Progressive payload — measured, script not yet in this repository
+
+Same protocol. One 64-byte embedding coded bit-plane by bit-plane (see SPEC.md section 5); accuracy when
+only the first bytes are kept. Rule written before the test: 16-byte prefix within 1 point and 64 bytes
+within 0.5 point of the full data at K = 20.
+
+| Prefix kept | × less than raw tile | K = 20 | Gap |
+|---:|---:|---:|---:|
+| 8 B | 13,312 | 95.8% | −2.2 pt |
+| 16 B | 6,656 | 97.2% | −0.9 pt |
+| 32 B | 3,328 | 98.1% | +0.1 pt |
+| 64 B | 1,664 | 98.0% | 0.0 pt |
+
+Passes, narrowly at 16 bytes. Truncating plain PCA instead gives −2.4 pt at 16 bytes; a 128-dimension
+bit-plane variant gives −1.2 pt at 16 bytes and +0.5 pt at 128 bytes.
+
 ## 2. Onboard cost — reproducible here (benchmark kit)
 
 ResNet-18, 64 × 64 × 13 input, 0.18 billion multiply-adds per tile. Desktop CPU, onnxruntime, batch 32.

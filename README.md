@@ -11,6 +11,8 @@ before launch, with the same accuracy as the full image, for about **1,000× les
 | **OrbitQL payload** | **64** | **97.7%** |
 | Classifier frozen onboard | 1 | cannot answer new classes |
 
+A progressive layout lets one embedding be sent in pieces: the first 16 bytes stay within 1 point, 32 bytes match the full image ([SPEC.md](SPEC.md) section 5).
+
 The codebook is frozen on 7 land-cover classes, then asked about 3 classes it never saw, averaged over
 3 splits. Full results, including what does not work yet, are in [RESULTS.md](RESULTS.md).
 

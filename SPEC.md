@@ -69,7 +69,35 @@ For a whole scene, geolocation is sent once and each tile carries only its index
 A full Sentinel-2 granule (110 × 110 km, 171 × 171 tiles = 29,241) is about **1.9 MB** as a scene batch,
 against about 3.1 GB for the same 13 bands uncompressed at 10 m. Tiles can be omitted (clouds, sea, no interest).
 
-## 5. Open points for v0.2
+## 5. Progressive payload — v0.2 draft (measured)
+
+One 64-byte embedding, sent in pieces: a few bytes for every tile of a scene, the rest only where it is
+needed. Any prefix of 8·k bytes is a valid payload. Reference: `orbitql_format.ProgressiveCodebook`.
+
+```
+z  = W · (x − mu)                         # 64 floats (same projection as section 1)
+q  = clip(floor(z / s) + 128, 0, 255)     # 64 × 8 bits, symmetric step s per dimension
+bytes 8p .. 8p+7  = bit (7 − p) of q[0..63], packed (dimension i -> byte i div 8, bit 7 − i mod 8)
+```
+
+Bytes 0–7 carry the most significant bit of all 64 dimensions, bytes 8–15 the next bit, and so on.
+A receiver holding the first 8·k bytes rebuilds each dimension at k bits (centre of the remaining range).
+
+| Prefix sent | × less than raw tile | Accuracy on unseen questions (K = 20) | Gap to full data |
+|---:|---:|---:|---:|
+| 8 B | 13,312 | 95.8% | −2.2 pt |
+| 16 B | 6,656 | 97.2% | −0.9 pt |
+| 32 B | 3,328 | 98.1% | +0.1 pt |
+| 64 B | 1,664 | 98.0% | 0.0 pt |
+
+Rule written before the test: 16-byte prefix within 1 point and 64 bytes within 0.5 point. It passes.
+Example: 16 bytes for every tile and the full 64 bytes for 10% of tiles average about 21 bytes per tile,
+roughly 5,000× less than the raw 13-band tiles.
+
+Open for v0.2: a scene-batch field for the prefix length, refinement batches that carry bytes 16–63 for
+selected tile indices, and flag bit 1 in `flags` to mark the progressive layout.
+
+## 6. Other open points for v0.2
 
 - Projected-coordinate grids (UTM) as an alternative to the lat/lon step model.
 - Optional per-tile quality byte.

@@ -117,3 +117,50 @@ def search(codebook: Codebook, query: np.ndarray, payloads: np.ndarray, k: int =
     Z /= np.linalg.norm(Z, axis=1, keepdims=True) + 1e-9
     q = q / (np.linalg.norm(q) + 1e-9)
     return np.argsort(-(Z @ q))[:k]
+
+
+# ---------------------------------------------------------------- progressive payload (v0.2 draft)
+PROG_DIMS = 64
+
+
+@dataclass
+class ProgressiveCodebook:
+    """64 dimensions, 8 bits each, sent bit-plane by bit-plane (most significant bit first).
+    Any prefix of 8*k bytes is a valid payload with k bits per dimension: 16 bytes = 2 bits, 64 bytes = full."""
+    codebook_id: int
+    mu: np.ndarray      # (D,)
+    W: np.ndarray       # (64, D)
+    s: np.ndarray       # (64,) symmetric step
+
+    @classmethod
+    def fit(cls, X: np.ndarray, codebook_id: int = 2) -> "ProgressiveCodebook":
+        X = np.asarray(X, np.float64)
+        mu = X.mean(0)
+        _, _, Vt = np.linalg.svd(X - mu, full_matrices=False)
+        W = Vt[:PROG_DIMS]
+        Z = (X - mu) @ W.T
+        s = np.maximum(np.percentile(np.abs(Z), 99.5, axis=0), 1e-6) / 127.5
+        f32 = lambda a: np.ascontiguousarray(a, np.float32)
+        return cls(codebook_id, f32(mu), f32(W), f32(s))
+
+    def encode(self, X: np.ndarray) -> np.ndarray:
+        """(n, D) features -> (n, 64) uint8 payloads, bit-plane ordered: bytes 8p..8p+7 hold bit (7-p) of the 64 dims."""
+        Z = (np.asarray(X, np.float32) - self.mu) @ self.W.T
+        q = np.clip(np.floor(Z / self.s) + 128, 0, 255).astype(np.uint8)
+        planes = [np.packbits((q >> (7 - p)) & 1, axis=1) for p in range(8)]   # each (n, 8)
+        return np.concatenate(planes, axis=1)
+
+    def decode(self, P: np.ndarray) -> np.ndarray:
+        """Accepts a prefix of 8, 16, ..., 64 bytes per tile; returns the reconstructed 64-dim vectors."""
+        P = np.asarray(P, np.uint8)
+        if P.ndim == 1:
+            P = P[None]
+        bits = P.shape[1] // 8
+        if bits < 1 or P.shape[1] % 8:
+            raise ValueError("prefix length must be a multiple of 8 bytes")
+        q = np.zeros((P.shape[0], PROG_DIMS), np.int32)
+        for p in range(bits):
+            q |= np.unpackbits(P[:, 8 * p:8 * p + 8], axis=1).astype(np.int32) << (7 - p)
+        drop = 8 - bits
+        centre = q + ((1 << drop) - 1) / 2.0
+        return ((centre - 128 + 0.5) * self.s).astype(np.float32)
