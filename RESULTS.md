@@ -21,6 +21,23 @@ Mean of 3 splits. Run: `python reproduce/unseen_questions.py`.
 The published figures came from the original script, which used scikit-learn's approximate (randomized)
 PCA; `orbitql_format.Codebook` uses an exact SVD, so a rerun may differ by a few tenths of a point.
 
+## 1b. Smaller payloads — measured, script not yet in this repository
+
+Same protocol as section 1, other ways to code a tile. Rule written before the test: keep the smallest size
+within 1 point of the full data at K = 20.
+
+| Coding | Bytes | × less than raw tile | K = 20 | Gap |
+|---|---:|---:|---:|---:|
+| Full data (reference in this run) | 106,496 | 1 | 98.1% | — |
+| PCA + 8 bits (the v0.1 format) | 64 | 1,664 | 98.1% | 0.0 pt |
+| **Product quantization** | **16** | **6,656** | **97.9%** | **−0.2 pt** |
+| Product quantization | 8 | 13,312 | 96.5% | −1.6 pt |
+| Binary code | 8 | 13,312 | 95.8% | −2.2 pt |
+| Product quantization | 1 | 106,496 | 76.2% | −21.9 pt |
+
+16 bytes pass the rule; 8 bytes do not. The 64-byte format stays the v0.1 standard because the onboard and
+cross-satellite results below were measured at 64 bytes.
+
 ## 2. Onboard cost — reproducible here (benchmark kit)
 
 ResNet-18, 64 × 64 × 13 input, 0.18 billion multiply-adds per tile. Desktop CPU, onnxruntime, batch 32.
