@@ -51,6 +51,18 @@ def test_save_load(tmp_path=None):
     assert cb2.codebook_id == cb.codebook_id and np.allclose(cb2.W, cb.W)
 
 
+def test_progressive_prefixes():
+    rng = np.random.default_rng(1)
+    X = rng.normal(size=(3000, 512)) * np.linspace(2, 0.1, 512)
+    cb = F.ProgressiveCodebook.fit(X)
+    P = cb.encode(X)
+    assert P.shape == (3000, 64) and P.dtype == np.uint8
+    Z = (X - cb.mu) @ cb.W.T
+    errs = [np.abs(cb.decode(P[:, :k]) - Z).mean() for k in (8, 16, 32, 64)]
+    assert all(a > b for a, b in zip(errs, errs[1:]))          # longer prefix -> smaller error
+    assert np.abs(cb.decode(P) - np.clip(Z, -127.5 * cb.s, 127.5 * cb.s)).max() <= cb.s.max() / 2 + 1e-4
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
