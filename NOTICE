@@ -1,0 +1,11 @@
+OrbitQL
+Copyright 2026 Mohieldin Sadik
+
+This product includes model weights derived from SSL4EO-S12
+(https://github.com/zhu-xlab/SSL4EO-S12), Yi Wang et al., "SSL4EO-S12: A Large-Scale Multi-Modal,
+Multi-Temporal Dataset for Self-Supervised Learning in Earth Observation", licensed CC-BY-4.0,
+as distributed by TorchGeo (https://huggingface.co/torchgeo/resnet18_sentinel2_all_moco).
+The weights were exported to ONNX and quantised to 8 bits.
+
+Sample tiles and evaluation data come from EuroSAT (https://github.com/phelber/EuroSAT),
+Patrick Helber et al., derived from Copernicus Sentinel-2 data.

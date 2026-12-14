@@ -1,0 +1,60 @@
+# Results
+
+Measured December 2026. Every test had its pass rule written before it ran. "Reproducible here" means
+the code in this repository regenerates the number from public data.
+
+## 1. Questions unknown at launch — reproducible here
+
+EuroSAT multispectral (real Sentinel-2 L1C, 13 bands, 64 × 64 px), 6,000 tiles. The codebook is fitted
+on 7 classes and frozen; the 3 other classes are asked on the ground with K labelled examples each.
+Mean of 3 splits. Run: `python reproduce/unseen_questions.py`.
+
+| Representation | Bytes | K = 20 | K = 100 |
+|---|---:|---:|---:|
+| Raw 13 bands | 106,496 | 97.8% | 98.8% |
+| **OrbitQL 64 B** | **64** | **97.7%** | — |
+| **OrbitQL 128 B** | **128** | — | **99.1%** |
+
+64 bytes are 1,664× smaller than the raw tile and 1,026× smaller than its lossless (zlib) version
+(65,696 B). Standard 10-class classification: raw 97.3%, 64 B 96.3%, 128 B 97.7%.
+
+The published figures came from the original script, which used scikit-learn's approximate (randomized)
+PCA; `orbitql_format.Codebook` uses an exact SVD, so a rerun may differ by a few tenths of a point.
+
+## 2. Onboard cost — reproducible here (benchmark kit)
+
+ResNet-18, 64 × 64 × 13 input, 0.18 billion multiply-adds per tile. Desktop CPU, onnxruntime, batch 32.
+
+| Model | Size | Time per tile | Sentinel-2 scene (29,241 tiles) | Unseen questions, 64 B |
+|---|---:|---:|---:|---:|
+| fp32 | 44.8 MB | 5.43 ms | 159 s | 97.9% |
+| int8 (static, per-channel) | 11.3 MB | 1.85 ms | 54 s | 97.1% |
+
+Cosine similarity between fp32 and int8 embeddings: 0.988. Flight-hardware numbers: pending partners.
+
+## 3. Small objects — measured, not reproducible here
+
+NWPU VHR-10 (0.5–2 m imagery), 128 × 128 px patches, codebook fitted on patches with no objects.
+Average precision for "does this patch contain the object", 128-byte payload:
+
+| Storage tank | Airplane | Harbour | Ship | Vehicle | Bridge |
+|---:|---:|---:|---:|---:|---:|
+| 0.95 | 0.86 | 0.74 | 0.67 | 0.66 | 0.19 |
+
+Finds which patch holds an object, not its exact position or count. Bridges fail with this generic encoder.
+
+## 4. Across satellites (Landsat 8/9 ↔ Sentinel-2) — measured, method not public
+
+6,027 real same-day tile pairs from 80 regions; alignment learned on 56 regions, tested on 24 regions
+never seen. Pass rule: cross-sensor accuracy ≥ 90% of same-sensor accuracy at 64 bytes.
+
+- 64 B: 60.8% cross-sensor vs 63.3% same-sensor → **96%, pass**.
+- Same exact place retrieved first 26% of the time among 1,757 candidates (chance 0.06%).
+- A first attempt with 22 regions failed; diversity of training regions is what made it work.
+
+## 5. Radar (Sentinel-1 ↔ Sentinel-2) — research
+
+4,472 real pairs from 54 regions (16 unseen regions in test). Pass rule: ≥ 80% of the optical reference.
+
+- 64 B: 52.8% radar-to-optical vs 68.4% optical-to-optical → **77%, below the rule**.
+- A classifier trained on radar alone reaches 53.4%: the limit is what radar sees, not the alignment.
