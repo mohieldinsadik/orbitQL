@@ -16,6 +16,11 @@ A progressive layout lets one embedding be sent in pieces: the first 16 bytes st
 The codebook is frozen on 7 land-cover classes, then asked about 3 classes it never saw, averaged over
 3 splits. Full results, including what does not work yet, are in [RESULTS.md](RESULTS.md).
 
+Also measured ([RESULTS.md](RESULTS.md) sections 4–8): Landsat (96% of same-sensor) and Sentinel-1 radar (93% of
+optical) in the same index; 8-band and 4-band cameras at the level of the 13-band reference; a real 64 km region
+over two passes (7.6 GB → 4.6 MB); and questions typed **in words**, answered from 64-byte fingerprints of an
+11 MB encoder (96% of a large vision–language model). Very high resolution imagery needs 128 bytes.
+
 ## Why
 
 Earth-observation satellites capture far more than they can downlink: a ground pass lasts minutes,

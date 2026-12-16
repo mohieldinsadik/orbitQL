@@ -95,3 +95,63 @@ Pass rule: radar-to-optical accuracy ≥ 90% of the optical reference at 64 byte
 - First test: 77%, below the rule (38 training regions, 16 test regions).
 - Limit: finding the exact same place from a radar tile is still weak (0.6%, chance 0.03%). Radar works for
   searching types of land cover, not yet for matching a specific place.
+
+## 6. Fewer spectral bands (8 and 4 bands) — measured, method not public
+
+Many hosted payload cameras have fewer bands than Sentinel-2. A student encoder of the same size (ResNet-18,
+11 MB) learns to reproduce the 13-band fingerprint from 8 bands (B2–B8A) or 4 bands (blue, green, red, NIR).
+Trained on unlabelled tiles only (real Sentinel-2 tiles and EuroSAT tiles outside the test set; never the 2,500
+test tiles). Pass rule: format loses ≤ 1 point at 64 B, and 8 bands ≥ 97% / 4 bands ≥ 95% of the 13-band reference.
+
+| Encoder (11 MB) | 64 B, K = 20 | vs 13-band reference |
+|---|---:|---:|
+| 13-band reference | 97.7% | 100% |
+| 8-band student | 98.1% | 102% |
+| 4-band student | 98.0% | 102% |
+
+**Pass.** The small gains over the reference are within measurement noise (±1–2 points at K = 20): read them as
+"same level", not "better". Bands are simulated from Sentinel-2; a real camera still needs to be checked.
+A first attempt (unstable training, atmospherically corrected training data only) missed the 8-band threshold by
+0.3 points.
+
+## 7. A real region, two passes — measured, interactive demo
+
+One 64 × 64 km Sentinel-2 region (western Nile Delta), passes of 29 July 2025 and 25 January 2026. A 640 m
+window every 320 m: ~36,000 fingerprints per pass, 7.6 GB of 13-band imagery → 4.6 MB at 64 B. Codebook fitted
+on EuroSAT only, never on this region. Questions defined on the ground with 30 examples and 10 counter-examples,
+checked against ESA WorldCover on windows that are at least 80% one land-cover type:
+
+| Question | Found | Answers correct |
+|---|---:|---:|
+| Farmland | 83% | 93% |
+| Open desert | 94% | 97% |
+| Towns and villages | 100% | 63% |
+
+Limits: towns are over-detected around villages; orchards could not be separated from farmland (18% correct),
+even with two seasons, so that question is not offered. Mixed 640 m windows lower all scores.
+
+## 8. Asking in words — measured, method not public
+
+Can a question typed in words be answered from the fingerprints? Text–image models are used on the ground only.
+Same protocol as section 1: codebook (and any mapping) fitted on 7 seen classes, words typed for the 3 hidden
+classes, choosing among 10 descriptions (chance 10%). Pass rule: ≥ 90% of the model's own score on the full image.
+
+| Sentinel-2, 10 m (EuroSAT) | Words, hidden classes | vs full model |
+|---|---:|---:|
+| Llama3-MS-CLIP on the full image (ViT-B/16, ~85 M parameters) | 56.5% | 100% |
+| Llama3-MS-CLIP fingerprint at 64 B | 57.0% | 101% |
+| **OrbitQL student (ResNet-18, 11 MB) at 64 B** | **54.1%** | **96%, pass** |
+| Earlier route: 13-band encoder + learned mapping to RemoteCLIP | 21.5% | 64%, fail |
+
+The 11 MB student learns to reproduce Llama3-MS-CLIP fingerprints from unlabelled tiles (never the test tiles).
+Absolute accuracy from words alone is moderate: words are a starting point, examples refine the answer.
+
+| Very high resolution, 0.3 m (UC Merced, 21 classes, RemoteCLIP) | Words, hidden classes | vs full model |
+|---|---:|---:|
+| Full image | 91.5% | 100% |
+| 64 B | 68.2% | 75% |
+| **128 B** | **86.8%** | **95%, pass** |
+| 256 B | 89.7% | 98% |
+
+Recommended payload: **64 B at 10 m, 128 B for very high resolution imagery.** Not yet tested: words with an
+8-band student. Llama3-MS-CLIP (IBM Research) licence terms must be checked before commercial use.
