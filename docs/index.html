@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OrbitQL — The satellite you can query</title>
+<meta name="description" content="OrbitQL turns every 640 m of Earth into 64 bytes on board the satellite, so you can ask it anything from the ground.">
+<meta property="og:title" content="OrbitQL — The satellite you can query">
+<meta property="og:description" content="Every 640 m of Earth becomes 64 bytes in orbit. Ask it anything, from the ground.">
+<meta property="og:image" content="https://mohieldinsadik.github.io/orbitQL/img/poster.jpg"><meta property="og:url" content="https://mohieldinsadik.github.io/orbitQL/"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta name="description" content="OrbitQL turns every 640 m of Earth into a 64-byte fingerprint on board, so you can ask a satellite anything from the ground, after launch.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#02040a;--ink:#f2f5fc;--dim:#a9b4ca;--ac:#8fd3ff;--line:rgba(200,220,255,.16);--d:'Unbounded',system-ui,sans-serif;--pad:clamp(20px,6vw,96px)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+h1,h2,h3{font-family:var(--d);font-weight:400;line-height:1.04;margin:0;letter-spacing:-.035em}
+p{margin:0}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:15px 24px;border-radius:99px;font:600 15px/1 Inter;transition:transform .25s,background .25s,border-color .25s}
+.btn.p{background:var(--ink);color:#02040a}
+.btn.p:hover{transform:translateY(-2px);background:#fff}
+.btn.g{border:1px solid var(--line);backdrop-filter:blur(12px);background:rgba(255,255,255,.04)}
+.btn.g:hover{border-color:rgba(200,220,255,.5)}
+.btn span{transition:transform .25s}.btn:hover span{transform:translateX(4px)}
+.k{font:500 12px/1 Inter;letter-spacing:.18em;text-transform:uppercase;color:var(--ac)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* loader */
+#load{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;transition:opacity 1.1s ease,visibility 1.1s}
+#load.done{opacity:0;visibility:hidden}
+#load b{display:block;font:300 clamp(56px,12vw,132px)/1 var(--d);letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-align:center}
+#load i{display:block;font:500 12px/1 Inter;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);text-align:center;margin-top:20px;font-style:normal}
+#lbar{position:fixed;left:0;bottom:0;height:2px;background:var(--ac);width:0;box-shadow:0 0 12px var(--ac)}
+
+/* nav */
+nav{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:22px;padding:22px var(--pad);font-size:14px;transition:background .4s,padding .4s}
+nav.s{background:rgba(2,4,10,.6);backdrop-filter:blur(14px);padding-top:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.lg{font:500 18px/1 var(--d);letter-spacing:-.02em;margin-right:auto;display:flex;align-items:center;gap:10px}
+.lg .mk{width:32px;height:32px;flex:none}.lg .wm{font:600 19px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;color:var(--ink)}.lg .wm b{font-weight:600;color:#8fd3ff}
+
+@keyframes orb{to{transform:rotate(360deg)}}
+nav .ln{color:var(--dim);transition:color .2s}nav .ln:hover{color:var(--ink)}
+nav .btn{padding:11px 18px;font-size:14px}
+@media (max-width:640px){nav .ln{display:none}}
+#prog{position:fixed;left:0;top:0;height:2px;background:var(--ac);z-index:31;width:0;box-shadow:0 0 10px var(--ac)}
+
+/* film */
+#film{position:relative;height:800vh}
+.stick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.stick video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+@media (max-width:640px){.stick video{object-position:32% 30%}}
+#loopv{transition:opacity .8s}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,rgba(2,4,10,.92),rgba(2,4,10,.55) 30%,rgba(2,4,10,0) 58%),linear-gradient(90deg,rgba(2,4,10,.45),rgba(2,4,10,0) 60%)}
+#grid{position:absolute;inset:0;pointer-events:none;opacity:0;background-image:linear-gradient(rgba(143,211,255,.55) 1px,transparent 1px),linear-gradient(90deg,rgba(143,211,255,.55) 1px,transparent 1px);background-size:64px 64px;mix-blend-mode:screen;-webkit-mask-image:radial-gradient(70% 70% at 50% 55%,#000 30%,transparent 75%);mask-image:radial-gradient(70% 70% at 50% 55%,#000 30%,transparent 75%)}
+.m{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:110px var(--pad) clamp(96px,15vh,150px);opacity:0;pointer-events:none}
+.m.on{pointer-events:auto}
+.m h1{font-size:clamp(40px,7vw,108px);max-width:9.5em;text-shadow:0 2px 50px rgba(0,0,0,.5)}
+.m h2{font-size:clamp(34px,5.8vw,84px);max-width:11em;text-shadow:0 2px 50px rgba(0,0,0,.6)}
+.m h2 em{font-style:normal;color:var(--ac)}
+.m p{color:#d3dbea;font-size:clamp(17px,1.5vw,21px);max-width:28em;margin-top:24px;text-shadow:0 1px 16px rgba(0,0,0,.9)}
+.m .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:36px}
+#hint{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);font:500 11px/1 Inter;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:12px}
+#hint::after{content:"";width:1px;height:42px;background:linear-gradient(var(--ac),transparent);animation:dr 2s ease-in-out infinite}
+@keyframes dr{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* sections */
+section.b{position:relative;padding:clamp(96px,14vw,180px) var(--pad)}
+.hd{max-width:1200px;margin:0 auto 64px}
+.hd h2{font-size:clamp(32px,4.6vw,64px);max-width:14em;margin-top:18px}
+.wrap{max-width:1200px;margin:0 auto}
+.rv{opacity:0;transform:translateY(34px);transition:opacity 1s cubic-bezier(.2,.7,.2,1),transform 1s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+
+/* numbers */
+#num{overflow:hidden}
+#num .bgimg{position:absolute;inset:0;background:url(img/nile.jpg) center/cover;opacity:.22;filter:saturate(.7);transform:scale(1.1)}
+#num::before{content:"";position:absolute;inset:0;background:linear-gradient(var(--bg),rgba(2,4,10,.35) 30%,rgba(2,4,10,.35) 70%,var(--bg));z-index:1}
+#num .wrap{position:relative;z-index:2}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+.n{padding:44px 32px 8px 0}
+.n+.n{padding-left:32px;border-left:1px solid var(--line)}
+.n i.pre{display:block;font:500 12px/1 Inter;font-style:normal;letter-spacing:.16em;text-transform:uppercase;color:var(--ac);margin-bottom:18px}
+.n b{display:block;white-space:nowrap;font:300 clamp(52px,6.4vw,104px)/1 var(--d);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.n b small{font-size:.38em;letter-spacing:-.02em;margin-left:.15em;color:var(--ac)}
+.n span{display:block;color:var(--dim);margin-top:18px;max-width:17em}
+@media (max-width:820px){.nums{grid-template-columns:1fr}.n,.n+.n{padding:36px 0 26px;border-left:0;border-bottom:1px solid var(--line)}}
+
+/* before / after */
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{border:1px solid var(--line);border-radius:22px;padding:clamp(28px,3.4vw,48px);background:rgba(255,255,255,.02)}
+.card.us{border-color:rgba(143,211,255,.45);background:linear-gradient(160deg,rgba(143,211,255,.12),rgba(143,211,255,.02) 60%);box-shadow:0 0 80px rgba(143,211,255,.08) inset}
+.card h3{font-size:clamp(22px,2.2vw,30px)}
+.card ul{list-style:none;padding:0;margin:30px 0 0;display:grid;gap:18px}
+.card li{display:flex;gap:14px;color:var(--dim);font-size:17px}
+.card li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;margin-top:10px;background:rgba(200,220,255,.3)}
+.card.us li{color:var(--ink)}.card.us li::before{background:var(--ac);box-shadow:0 0 10px var(--ac)}
+@media (max-width:820px){.vs{grid-template-columns:1fr}}
+
+/* how */
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.st{border-top:1px solid var(--line);padding-top:28px}
+.st i{font:500 13px/1 Inter;font-style:normal;color:var(--ac);letter-spacing:.14em}
+.st h3{font-size:clamp(22px,2vw,28px);margin:22px 0 14px}
+.st p{color:var(--dim);font-size:17px;max-width:20em}
+.st .vis{height:150px;border-radius:16px;margin-top:30px;border:1px solid var(--line);position:relative;overflow:hidden;background:#05080f}
+.st .v1{background:url(img/nile.jpg) 42% 38%/360% no-repeat}
+.v1::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(143,211,255,.6) 1px,transparent 1px),linear-gradient(90deg,rgba(143,211,255,.6) 1px,transparent 1px);background-size:30px 30px}
+.v2{display:flex;align-items:center;justify-content:center;font:500 12px/1.7 ui-monospace,Menlo,monospace;color:var(--ac);padding:18px;text-align:center;word-break:break-all;letter-spacing:.06em}
+.v3{display:flex;align-items:center;padding:0 20px}
+.v3 .q{width:100%;border:1px solid rgba(143,211,255,.45);border-radius:99px;padding:14px 20px;font-size:16px;display:flex;justify-content:space-between;align-items:center;background:rgba(143,211,255,.06)}
+.v3 .q em{font-style:normal;color:var(--ac);font-size:13px}
+.caret{display:inline-block;width:1.5px;height:1.05em;background:var(--ink);vertical-align:-3px;margin-left:2px;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+@media (max-width:820px){.how{grid-template-columns:1fr}}
+
+/* quote */
+#quote .wrap{max-width:1000px}
+blockquote{margin:0;font:300 clamp(28px,3.6vw,50px)/1.18 var(--d);letter-spacing:-.03em}
+blockquote::before{content:"“";color:var(--ac)}blockquote::after{content:"”";color:var(--ac)}
+.who{display:flex;align-items:center;gap:16px;margin-top:40px;color:var(--dim)}
+.who b{color:var(--ink);font-weight:600;display:block}
+.av{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font:500 16px/1 var(--d);background:rgba(143,211,255,.08)}
+
+/* end */
+#end{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:120px var(--pad);overflow:hidden}
+#end video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75}
+#end::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(var(--bg),rgba(2,4,10,.25) 30%,rgba(2,4,10,.55))}
+#end .wrap{position:relative;z-index:2;width:100%}
+#end h2{font-size:clamp(44px,7.6vw,118px);max-width:9em}
+#end h2 em{font-style:normal;color:var(--ac)}
+#end .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:44px}
+footer{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;padding:30px var(--pad);border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+</style>
+</head>
+<body>
+
+<div id="load"><div><b id="pct">000</b><i>Acquiring signal</i></div><div id="lbar"></div></div>
+<div id="prog"></div>
+<nav id="nav"><a class="lg" href="#top"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><path d="M53.65 28.02 L53.54 28.49 L53.43 28.96 L53.29 29.44 L53.15 29.91 L52.99 30.39 L52.81 30.87 L52.62 31.34 L52.42 31.82 L52.20 32.30 L51.97 32.78 L51.72 33.26 L51.46 33.74 L51.19 34.21 L50.91 34.69 L50.61 35.16 L50.30 35.63 L49.97 36.10 L49.64 36.56 L49.29 37.02 L48.93 37.48 L48.56 37.94 L48.18 38.39 L47.78 38.84 L47.38 39.28 L46.96 39.71 L46.54 40.15 L46.10 40.57 L45.66 40.99 L45.20 41.41 L44.74 41.81 L44.27 42.21 L43.79 42.61 L43.30 42.99 L42.80 43.37 L42.30 43.74 L41.79 44.11 L41.27 44.46 L40.74 44.81 L40.21 45.14 L39.68 45.47 L39.14 45.79 L38.59 46.10 L38.04 46.40 L37.49 46.69 L36.93 46.97 L36.37 47.24 L35.80 47.50 L35.24 47.75 L34.67 47.99 L34.09 48.22 L33.52 48.43 L32.95 48.64 L32.37 48.83 L31.80 49.01 L31.23 49.18 L30.65 49.34 L30.08 49.49 L29.51 49.62 L28.94 49.74 L28.37 49.85 L27.80 49.95 L27.24 50.04 L26.68 50.11 L26.13 50.17 L25.57 50.22 L25.03 50.26 L24.49 50.28 L23.95 50.29 L23.42 50.29 L22.89 50.27 L22.37 50.25 L21.86 50.21 L21.35 50.16 L20.85 50.09 L20.36 50.02 L19.88 49.93 L19.40 49.83 L18.94 49.71 L18.48 49.59 L18.03 49.45 L17.59 49.30 L17.17 49.14 L16.75 48.96 L16.34 48.78 L15.94 48.58 L15.56 48.38 L15.18 48.16 L14.82 47.93 L14.47 47.69 L14.13 47.44 L13.80 47.17 L13.48 46.90 L13.18 46.62 L12.89 46.32 L12.62 46.02 L12.35 45.71 L12.10 45.39 L11.87 45.06 L11.65 44.72 L11.44 44.37 L11.24 44.01 L11.07 43.65 L10.90 43.27 L10.75 42.89 L10.61 42.51 L10.49 42.11 L10.38 41.71 L10.29 41.30 L10.21 40.88 L10.15 40.46 L10.10 40.03 L10.07 39.60 L10.06 39.16 L10.05 38.72 L10.07 38.27 L10.09 37.82 L10.14 37.36 L10.19 36.90 L10.27 36.44 L10.35 35.98 L10.46 35.51 L10.57 35.04 L10.71 34.56 L10.85 34.09 L11.01 33.61 L11.19 33.13 L11.38 32.66 L11.58 32.18 L11.80 31.70 L12.03 31.22 L12.28 30.74 L12.54 30.26 L12.81 29.79 L13.09 29.31 L13.39 28.84 L13.70 28.37 L14.03 27.90 L14.36 27.44 L14.71 26.98 L15.07 26.52 L15.44 26.06 L15.82 25.61 L16.22 25.16 L16.62 24.72 L17.04 24.29 L17.46 23.85 L17.90 23.43 L18.34 23.01 L18.80 22.59 L19.26 22.19 L19.73 21.79 L20.21 21.39 L20.70 21.01 L21.20 20.63 L21.70 20.26 L22.21 19.89 L22.73 19.54 L23.26 19.19 L23.79 18.86 L24.32 18.53 L24.86 18.21 L25.41 17.90 L25.96 17.60 L26.51 17.31 L27.07 17.03 L27.63 16.76 L28.20 16.50 L28.76 16.25 L29.33 16.01 L29.91 15.78 L30.48 15.57 L31.05 15.36 L31.63 15.17 L32.20 14.99 L32.77 14.82 L33.35 14.66 L33.92 14.51 L34.49 14.38 L35.06 14.26 L35.63 14.15 L36.20 14.05 L36.76 13.96 L37.32 13.89 L37.87 13.83 L38.43 13.78 L38.97 13.74 L39.51 13.72 L40.05 13.71 L40.58 13.71 L41.11 13.73 L41.63 13.75 L42.14 13.79 L42.65 13.84 L43.15 13.91 L43.64 13.98 L44.12 14.07 L44.60 14.17 L45.06 14.29 L45.52 14.41 L45.97 14.55 L46.41 14.70 L46.83 14.86 L47.25 15.04 L47.66 15.22 L48.06 15.42 L48.44 15.62 L48.82 15.84 L49.18 16.07 L49.53 16.31 L49.87 16.56 L50.20 16.83 L50.52 17.10 L50.82 17.38" fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/><line x1="28.70" y1="48.58" x2="37.70" y2="57.58" stroke="#8fd3ff" stroke-width="4" stroke-linecap="round"/><rect x="24.70" y="24.70" width="4" height="4" rx=".9" fill="#8fd3ff"/><rect x="24.70" y="30.00" width="4" height="4" rx=".9" fill="#8fd3ff"/><rect x="24.70" y="35.30" width="4" height="4" rx=".9" fill="#8fd3ff"/><rect x="30.00" y="24.70" width="4" height="4" rx=".9" fill="#8fd3ff"/><rect x="30.00" y="30.00" width="4" height="4" rx=".9" fill="#8fd3ff"/><rect x="30.00" y="35.30" width="4" height="4" rx=".9" fill="#8fd3ff"/><rect x="35.30" y="24.70" width="4" height="4" rx=".9" fill="#8fd3ff"/><rect x="35.30" y="30.00" width="4" height="4" rx=".9" fill="#8fd3ff"/><rect x="35.30" y="35.30" width="4" height="4" rx=".9" fill="#8fd3ff"/><circle cx="53.62" cy="22.29" r="4" fill="#ffffff"/></svg><span class="wm">Orbit<b>QL</b></span></a><a class="ln" href="#num">Results</a><a class="ln" href="#how">How it works</a><a class="btn g" href="mailto:mohieldin.sadik@gmail.com" target="_blank" rel="noopener">Contact</a></nav>
+
+<main>
+<div id="film">
+  <div class="stick" id="top">
+    <video id="v" muted playsinline preload="auto" poster="img/poster.jpg"></video>
+    <video id="loopv" src="v/loop.mp4" muted playsinline autoplay loop poster="img/poster.jpg"></video>
+    <div id="grid"></div>
+    <div class="shade"></div>
+    <div class="m" data-a="-1,.09">
+      <span class="k">Earth observation, after launch</span>
+      <h1 style="margin-top:22px">The satellite you can query.</h1>
+      <p>Ask Earth anything, from the ground, long after the satellite has launched.</p>
+      <div class="row"><a class="btn p" href="explorer/">Ask the satellite <span>→</span></a><a class="btn g" href="#num">See the results</a></div>
+    </div>
+    <div class="m" data-a=".10,.24"><h2>Satellites see <em>everything.</em></h2></div>
+    <div class="m" data-a=".255,.35"><h2>But they can't send it <em>all down.</em></h2></div>
+    <div class="m" data-a=".36,.475"><h2>So every 640 m of Earth becomes <em>64 bytes.</em></h2><p>Real fingerprints of the Nile Delta, computed from Sentinel-2.</p></div>
+    <div class="m" data-a=".50,.71"><h2>Then you ask it <em>anything.</em> From the ground.</h2></div>
+    <div id="hint">Scroll</div>
+  </div>
+</div>
+
+<section class="b" id="num">
+  <div class="bgimg" id="nbg"></div>
+  <div class="wrap">
+    <div class="hd rv"><span class="k">Measured on real Sentinel-2 imagery</span><h2>The whole picture, in a sliver of the data.</h2></div>
+    <div class="nums">
+      <div class="n rv"><b data-n="536" data-s="×" data-p="Less data">0</b><span>sent down. A 640 m tile holds 34&nbsp;KB of raw sensor data. We send 64&nbsp;bytes.</span></div>
+      <div class="n rv"><b data-n="64" data-s="B" data-p="Per 640 m tile">0</b><span>computed on board by an 11 MB encoder.</span></div>
+      <div class="n rv"><b data-n="97" data-s="%" data-p="Asked in words">0</b><span>of answers right when you simply type “water”, checked against ESA's independent map.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="b" id="vs">
+  <div class="hd rv"><span class="k">What changes</span><h2>Stop deciding the question before launch.</h2></div>
+  <div class="wrap vs">
+    <div class="card rv"><h3>Today</h3><ul><li>One question, fixed before launch.</li><li>Months of work to ask a new one.</li><li>Every image downloaded, most of it never used.</li></ul></div>
+    <div class="card us rv"><h3>With OrbitQL</h3><ul><li>Any question, asked from the ground.</li><li>A new question in minutes, in plain words.</li><li>64 bytes per tile, searchable in milliseconds.</li></ul></div>
+  </div>
+</section>
+
+<section class="b" id="how">
+  <div class="hd rv"><span class="k">How it works</span><h2>Three steps. No new hardware.</h2></div>
+  <div class="wrap how">
+    <div class="st rv"><i>01</i><h3>Encode on board</h3><p>A small 11 MB model reads every 640 m tile as the satellite flies over.</p><div class="vis v1"></div></div>
+    <div class="st rv"><i>02</i><h3>Send 64 bytes</h3><p>Each tile goes down as a compact fingerprint, not an image.</p><div class="vis v2" id="hex"></div></div>
+    <div class="st rv"><i>03</i><h3>Ask from the ground</h3><p>Type a question, or click a few examples. The answer comes back instantly.</p><div class="vis v3"><div class="q"><span id="typed"></span><em id="qsc">97% right</em></div></div></div>
+  </div>
+</section>
+
+<section class="b" id="quote">
+  <div class="wrap rv">
+    <blockquote>Every satellite in orbit was built to answer one question. We let it answer all the others.</blockquote>
+    <div class="who"><div class="av">M</div><div><b>Mohieldin Sadik</b>Founder, OrbitQL</div></div>
+  </div>
+</section>
+
+<section id="end">
+  <video src="v/loop.mp4" muted playsinline autoplay loop poster="img/poster.jpg"></video>
+  <div class="wrap rv">
+    <h2>Stop downloading Earth. <em>Ask it.</em></h2>
+    <div class="row"><a class="btn p" href="explorer/">Ask the satellite <span>→</span></a><a class="btn g" href="mailto:mohieldin.sadik@gmail.com" target="_blank" rel="noopener">Contact us</a></div>
+  </div>
+</section>
+</main>
+<footer><span>© 2026 OrbitQL</span></footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const v = $('#v'), lv = $('#loopv'), film = $('#film'), grid = $('#grid'), nav = $('#nav');
+const ms = [...document.querySelectorAll('.m')].map(e => ({e, ab: e.dataset.a.split(',').map(Number)}));
+const cl = x => Math.min(1, Math.max(0, x)), ss = x => x * x * (3 - 2 * x);
+const RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let shown = 0, got = 0, ready = false, sm = 0, filmOK = false;
+
+// the page opens as soon as the light hero loop can play; the scroll film (lighter version on phones) downloads behind it
+const FILM = (matchMedia('(max-width:820px)').matches || (navigator.connection && navigator.connection.saveData)) ? 'v/film_m.mp4' : 'v/film.mp4';
+const heroOK = () => { got = 1; };
+if (lv.readyState >= 3) heroOK(); else { lv.addEventListener('canplay', heroOK, {once: true}); lv.addEventListener('error', heroOK, {once: true}); }
+const tick0 = setInterval(() => { if (got < .9) got = Math.min(.9, got + .06); else clearInterval(tick0); }, 120);
+setTimeout(heroOK, 4000);   // never keep anyone behind the loader
+(async () => {
+  try {
+    const r = await fetch(FILM), parts = [], rd = r.body.getReader();
+    for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); }
+    v.src = URL.createObjectURL(new Blob(parts, {type: 'video/mp4'}));
+  } catch (e) { v.src = FILM; }
+  v.addEventListener('loadeddata', () => { filmOK = true; }, {once: true});
+  v.load();
+})();
+
+function tick() {
+  requestAnimationFrame(tick);
+  shown += (got * 100 - shown) * .12;
+  $('#pct').textContent = String(Math.round(shown)).padStart(3, '0'); $('#lbar').style.width = shown + '%';
+  if (!ready && got >= 1 && shown > 99) { ready = true; $('#load').classList.add('done'); }
+  const H = innerHeight, r = cl(scrollY / Math.max(1, film.offsetHeight - H));
+  sm += (r - sm) * (RM ? 1 : .085);
+  $('#prog').style.width = (cl(scrollY / Math.max(1, document.body.scrollHeight - H)) * 100) + '%';
+  nav.classList.toggle('s', scrollY > film.offsetHeight - H);
+  $('#hint').style.opacity = 1 - cl(sm * 14);
+  // hero: the gentle loop plays until you scroll, then the scroll film takes over
+  lv.style.opacity = filmOK ? 1 - cl(sm * 30) : 1;
+  if (filmOK && sm > .05 && !lv.paused) lv.pause(); else if ((sm < .02 || !filmOK) && lv.paused && ready) lv.play().catch(() => {});
+  const d = v.duration || 29.6, cur = cl(sm / .97) * (d - .05);
+  if (v.readyState >= 1 && !v.seeking && Math.abs(v.currentTime - cur) > .01) v.currentTime = cur;
+  grid.style.opacity = 0;   // the film now carries the real 640 m grid
+  for (const {e, ab: [a, b]} of ms) {
+    const o = (a < 0 ? 1 : ss(cl((sm - a) / .05))) * (1 - ss(cl((sm - b + .05) / .05)));
+    e.style.opacity = o; e.style.transform = `translateY(${(1 - o) * 26}px)`; e.classList.toggle('on', o > .5);
+  }
+  const nb = $('#nbg'), rb = nb.parentElement.getBoundingClientRect();
+  nb.style.transform = `scale(1.1) translateY(${(rb.top / H) * -40}px)`;
+}
+requestAnimationFrame(tick);
+
+// reveal on scroll + count-up numbers
+const io = new IntersectionObserver(es => es.forEach(en => {
+  if (!en.isIntersecting) return;
+  en.target.classList.add('in'); io.unobserve(en.target);
+  const b = en.target.querySelector('b[data-n]');
+  if (b) {
+    if (b.dataset.p && !b.previousElementSibling) b.insertAdjacentHTML('beforebegin', `<i class="pre">${b.dataset.p}</i>`);
+    const N = +b.dataset.n, S = b.dataset.s, P = b.dataset.p || '', t0 = performance.now(), D = RM ? 1 : 1600;
+    const step = t => { const k = cl((t - t0) / D), e = 1 - Math.pow(1 - k, 3); b.innerHTML = Math.round(N * e).toLocaleString('en-US') + `<small>${S}</small>`; if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+}), {threshold: .25});
+document.querySelectorAll('.rv').forEach(e => io.observe(e));
+
+// step 02: a real-looking 64-byte fingerprint, refreshed like a downlink
+const hx = $('#hex');
+const FP = ["cfb0df968354a88ba37d7d2857a65cc6a545aa8ab987ff2155b2c66c5f63a53fab22537cb0328755c9826d7c15a4733b7201319b2a648ed2aba24ee25aab6024", "c1aba4b79054998086a0a96cb2d4aeb8ad0dc2bfa5c2521858a2ac9cd95d7c64649f0616ae828d6275d03ac5f12d614e992649384e6cb2b4a4d95e7932cf9f00", "c7aedd8f89677a828d7d8d6b9cc5ea4ca54c9170a0b07339574cccb6c19a7dbe48762c50ff73c15b515188baff55518f7d26265c2e9590ffc6ba9a605840a53f", "d6a8d8a97d57ac8998849a2487af7ba6d04dacc19ea4ba203f8bd679887da657677710667f6da4889c3d54a3554b35269238088d46537ef59258567a5b914300", "c0afd7a18b738d83868a7e61a1add064a3599074a5a869486070bedbdf9280ab2a580f50f864bb33497551cad13c74846d325b694c8d7de5c9e3945f797b9a50", "c5acdb9489666a8c8b8483589db3d4619854795b85897945784cb9b5d6a075b7364e2661fb71b94256599da8db3a618275322c8130c081d7d7c384509662a337", "c8afcaab8965887f8d888e6c9fc5d57e9227ab6d97c0612c5a3dcea5d478808d475a0052ff6ab06e497d91d4f2486c7d753630463e5871ffbbc7a57c6f62a90d", "c6afe3808c519c807b719e6494c2bd727c27c8c37ce376018821ffa59f7686d0805e0b37e062cf806c7ea4f2b7a4179d3e25a68e833872ffc66fb64c84726300", "dbabaeb0855aaf969587715bacbfc6bbf24287b6d7bfba49599bdf91a651c175ab7b0033c0799b7f9d997d7f8c657552b23b4ea9682c8effe0d561742b624c08", "c1a8ca818c726e756ea29289d3bfc2708d30993d93a866365e67a0b9fa8f76ab2a5e3852ff7fbb512e5562d3da696d826f2d3d6353b0a2ffc7e26ba049959f2d", "c185d39b756ca3938aca772f7da6a987be4495857072be335775d3b2706ea0527649548ac5be9c849c7269af4892652cc3004375225096b8b1ca549778a14510", "ceace198854d928b9373994881b6ef72c04f8662c7ad82063c5ce27fb087736a5d703c38f45aa8647b7082bbc5764992430650763f6b74f7b26c7557c24f8a00", "d6b2e18c804fb17e8d72876489c175686e36999c9deee82258a4dd7550688c709b232c65e34a9886317f76b23dab292d5100a98c610b54a7c55579751bb92400", "ceadd6ad84499d8587829c5aa1c8b67eb73faab3bed299374a75eb8a835da5795aaf034bce97a04f738177adc0484e448e2075614b4f75fab68db7733e556700", "b78dbb529256437068b79abaf7e1a1806c0df600cca796396d2f8cacff81b4a21a6d2629f3709b5e008c318fd3977f653439527b336cdfe89dddaae06da7a500", "d6b1ddb97c21cb988e7dad4095a8ad779751a6a6d8ccd8065871ff807b699a43894c2f53d184a96587526ebc8566342f4e0b7881783aa5ff9653877253743300", "c9b0ddaa855b9182827d8d57acd2e3669e45bb82b4c08b32332affa7b973aa951c7c0858ff84c139635c85c8f4696369621a6e44416d80ffadb1ce909542a70a", "e0acb1af8360af9899808b5493bcadbfd0378cb9d6def14b5aaef4808b50aa65bd430c4fa37b8b6e90808e7e6f7a9c41c63b33a67b256efceec77287256b5b00", "c885d09b6655b69f8bbc5936759ca786b75c8190ad83c6215789d6ad6a459c4a9c740098d4c7ab887b9a8fa8aa976d60a52927855c648ff9c5b17461577c5f5c", "ccb0e6638e577095886e7b6386c68c5d5014ac8857bdd31a8125cb939e7e95e37e3a2555f371c48f0c9a8b8ca7e50f4c46419eca575c4fb57b73923fb895b600", "8147ccb77167928d8a65795b9e8e7668530f8f87b7c6756773936a90a1628894665b464ebf6a775fb2798dde6c816786417350cd45556a8e757264a27865555d", "d8b1ed808551a9808f6a7d5860d89e4e6b2fb3a187daac0a6f5ec595447ea2afa0313e4ef06293b8474693b85aee29244429c279693596c5cb11968a44b30800", "c3a1d96695437c827376b791b4d486865d36c38a7dc5b914765ef9929956b5e13d6d4d43b497966a79cc26619f7947992b195e94a1426bf687a4825cb9ac7c00", "d1b0dc96845ea19e9e7c822666bf68a7a630b7be9a9fc52b5aa2c9818e79af62464d3b67a44f7971b52e4578594c651466361da1377690f5b0814f757a8a6121"];   // real fingerprints of Nile Delta tiles, from the OrbitQL Explorer data
+let fi = 0; const fp = () => { const h = FP[fi++ % FP.length]; hx.style.whiteSpace = 'pre'; hx.textContent = h.match(/.{32}/g).map(l => l.match(/.{2}/g).join(' ')).join('\n'); };
+fp(); if (!RM) setInterval(fp, 1400);
+
+// step 03: typing a question
+const words = ['water', 'green crop fields', 'farmland'], score = ['97% right', '100% right', '100% right'], ty = $('#typed'), sc = $('#qsc');
+let wi = 0, ci = 0, del = false;
+const type = () => {
+  const w = words[wi]; ci += del ? -1 : 1; sc.textContent = score[wi]; ty.innerHTML = w.slice(0, ci) + '<i class="caret"></i>';
+  let wait = del ? 45 : 95;
+  if (!del && ci === w.length) { del = true; wait = 1800; } else if (del && ci === 0) { del = false; wi = (wi + 1) % words.length; wait = 400; }
+  setTimeout(type, wait);
+};
+RM ? (ty.textContent = words[0]) : type();
+}
+</script>
+</body>
+</html>
