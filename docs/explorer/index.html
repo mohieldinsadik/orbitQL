@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OrbitQL Explorer</title>
+<meta name="description" content="Ask a satellite anything, from 64 bytes per 640 m tile. Real Sentinel-2 data over the Nile Delta and Alexandria, no image downloaded.">
+<meta property="og:title" content="OrbitQL Explorer — ask the satellite">
+<meta property="og:description" content="Real Sentinel-2 fingerprints of the Nile Delta and Alexandria. Ask in words, search by example, go back to 2024. No image downloaded.">
+<meta property="og:image" content="https://mohieldinsadik.github.io/orbitQL/explorer/thumb.jpg"><meta property="og:url" content="https://mohieldinsadik.github.io/orbitQL/explorer/"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta name="claude:search" content="OrbitQL Explorer: an interactive demo where you ask new questions of a real satellite region. Click about twenty example tiles on a Sentinel-2 map and every similar tile lights up, searched from 64-byte fingerprints in the browser. Dark map interface with a side panel, like a satellite search tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#04060c;--pan:#0a0e18;--ink:#eef2fb;--dim:#8f9bb4;--line:rgba(190,210,255,.14);--ac:#8fd3ff;--neg:#ff8a7a;--d:'Unbounded',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{display:grid;grid-template-columns:360px minmax(0,1fr);height:100vh;height:100dvh}
+aside{background:var(--pan);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:auto}
+.hd{padding:22px 22px 18px;border-bottom:1px solid var(--line)}
+.lg .wm{font:600 18px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;color:var(--ink)}.lg .wm b{font-weight:600;color:#8fd3ff}
+.lg{font:500 17px/1 var(--d);display:flex;align-items:center;gap:10px;letter-spacing:-.02em}
+.lg .mk{width:30px;height:30px;flex:none}
+.lg span{color:var(--dim);font-weight:400}
+.hd p{margin:12px 0 0;color:var(--dim);font-size:13px}
+.st{padding:20px 22px;border-bottom:1px solid var(--line)}
+.st h3{margin:0 0 12px;font:500 13px/1.3 Inter;color:var(--dim)}
+.st h3 b{color:var(--ink);font-weight:600;margin-right:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:99px;padding:9px 14px;font-size:14px;cursor:pointer;min-height:40px;transition:background .2s,border-color .2s}
+.chip:hover{border-color:var(--ac)}.chip.on{background:var(--ac);color:#04060c;border-color:var(--ac)}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(255,255,255,.04);padding:4px;border-radius:12px}
+.mode button{border:0;background:transparent;border-radius:9px;padding:10px;cursor:pointer;font-size:14px;min-height:42px}
+.mode button.on{background:rgba(143,211,255,.16);color:var(--ac)}.mode button.on.n{background:rgba(255,138,122,.14);color:var(--neg)}
+.cnt{display:flex;gap:18px;margin-top:14px;font-size:13px;color:var(--dim)}
+.cnt b{display:block;font:400 26px/1.1 var(--d);color:var(--ink)}
+.go{width:100%;margin-top:16px;min-height:50px;border:0;border-radius:12px;background:var(--ink);color:#04060c;font-weight:600;cursor:pointer;font-size:15px}
+.go:disabled{opacity:.35;cursor:default}.qs{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);padding:0 14px;font:16px Inter,sans-serif;margin-bottom:12px}.qs:focus{outline:2px solid var(--ac);outline-offset:1px}.sv{margin-top:14px}.chip small{opacity:.6;margin-left:6px;font-size:12px}
+.go.o{background:transparent;color:var(--ink);border:1px solid var(--line)}.go.o.on{border-color:#ffb36b;color:#ffb36b}
+.lnk{background:none;border:0;color:var(--dim);font-size:13px;text-decoration:underline;cursor:pointer;margin-top:10px;padding:6px 0}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+.res div{font-size:12.5px;color:var(--dim)}
+.res b{display:block;font:400 22px/1.15 var(--d);color:var(--ink);margin-bottom:2px;font-variant-numeric:tabular-nums}
+.res .w{grid-column:1/-1}
+.note{font-size:12px;color:var(--dim);padding:16px 22px;margin-top:auto}
+main{position:relative;overflow:hidden;background:#000;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.bytes{position:absolute;left:16px;bottom:16px;background:rgba(4,6,12,.82);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:12px;color:var(--dim);pointer-events:none;opacity:0;transition:opacity .2s;max-width:310px}
+.bytes.on{opacity:1}
+.bytes .row{display:flex;gap:12px;align-items:flex-start}
+.bytes canvas{width:72px;height:72px;border-radius:6px;flex:none;image-rendering:pixelated}
+.bytes code{display:block;font:11px/1.45 ui-monospace,Menlo,monospace;color:var(--ac);word-break:break-all;margin-top:6px}
+.bar{position:absolute;right:16px;top:16px;display:flex;gap:8px}
+.bar button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(4,6,12,.8);cursor:pointer;font-size:18px;backdrop-filter:blur(10px)}
+.toast{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:rgba(4,6,12,.85);border:1px solid var(--line);border-radius:99px;padding:10px 18px;font-size:13px;backdrop-filter:blur(10px);transition:opacity .3s;pointer-events:none}
+#load{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9;transition:opacity .8s}
+#load b{font:400 64px/1 var(--d);font-variant-numeric:tabular-nums}#load i{display:block;text-align:center;color:var(--dim);font-style:normal;font-size:13px;margin-top:12px}
+
+#intro{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:radial-gradient(80% 80% at 50% 40%,rgba(4,6,12,.72),rgba(4,6,12,.94));padding:20px;transition:opacity .5s}
+#intro.off{opacity:0;pointer-events:none}
+#intro .card{max-width:620px;text-align:center}
+#intro h1{font:400 clamp(28px,4.6vw,48px)/1.08 var(--d);letter-spacing:-.03em;margin:0}
+#intro h1 b{font-weight:500;color:var(--ac)}
+#intro p{color:var(--dim);font-size:16px;margin:16px auto 0;max-width:34em}
+#intro .flow{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:26px 0 30px;font-size:13px;color:var(--dim)}
+#intro .flow span{border:1px solid var(--line);border-radius:99px;padding:8px 14px}
+#intro .flow i{font-style:normal;color:var(--ac)}
+#intro .acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#intro .acts button{min-height:50px;padding:0 22px;border-radius:12px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:15px;font-weight:600}
+#intro .acts button.p{background:var(--ink);color:#04060c;border-color:var(--ink)}
+.meter{position:absolute;right:16px;bottom:16px;background:rgba(4,6,12,.82);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:12px;color:var(--dim);pointer-events:none;font-variant-numeric:tabular-nums}
+.meter b{color:var(--ink);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.kpis div{font-size:11.5px;color:var(--dim);line-height:1.3}.kpis b{display:block;font:400 18px/1.15 var(--d);color:var(--ink);font-variant-numeric:tabular-nums}
+.sbox{display:flex;gap:8px}.sbox input{flex:1;min-height:52px;border-radius:12px;border:1px solid rgba(143,211,255,.45);background:rgba(143,211,255,.06);color:var(--ink);padding:0 16px;font:16px Inter,sans-serif}
+.sbox input:focus{outline:2px solid var(--ac);outline-offset:1px}.sbox button{min-height:52px;padding:0 18px;border:0;border-radius:12px;background:var(--ink);color:#04060c;font-weight:600;cursor:pointer}
+.hint{margin:10px 0 0;font-size:13px;color:var(--dim)}
+.hlt{display:grid;gap:8px;margin-top:16px}
+.hlt button{display:flex;align-items:center;gap:12px;text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.02);border-radius:12px;padding:10px 12px;cursor:pointer;transition:border-color .2s,background .2s}
+.hlt button:hover{border-color:var(--ac);background:rgba(143,211,255,.05)}.hlt canvas{width:44px;height:44px;border-radius:8px;flex:none}
+.hlt b{display:block;font-weight:600;font-size:14px}.hlt small{color:var(--dim);font-size:12.5px;line-height:1.35;display:block}
+.hlt em{font-style:normal;margin-left:auto;font-size:12px;color:var(--ac);white-space:nowrap;padding-left:6px}
+.rh{font:400 20px/1.25 var(--d);letter-spacing:-.02em;margin-bottom:14px}.rh small{display:block;font:500 12px/1.4 Inter;color:var(--dim);letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+.res .w b{font-size:24px}.res .w.score{border:1px solid rgba(143,211,255,.35);background:rgba(143,211,255,.06);border-radius:12px;padding:12px 14px}
+.galh{margin:20px 0 10px;font-size:13px;font-weight:600}.galh small{display:block;font-weight:400;color:var(--dim)}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gi{position:relative;border-radius:10px;overflow:hidden;border:2px solid transparent;aspect-ratio:1;background:#000}.gi.y{border-color:#fff}.gi.n{border-color:var(--neg)}
+.gi canvas{width:100%;height:100%;display:block;cursor:zoom-in}
+.gi .gb{position:absolute;left:0;right:0;bottom:0;display:flex;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.gi .gb button{flex:1;border:0;background:none;cursor:pointer;font-size:15px;min-height:30px;color:#fff}.gi .gb button:hover{background:rgba(255,255,255,.12)}
+.acts2{display:flex;gap:12px;align-items:center;margin-top:16px}.acts2 .go{margin-top:0;flex:1}
+.dd summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;min-height:24px}.dd summary::after{content:"+";color:var(--dim)}.dd[open] summary::after{content:"−"}
+.dd h3{margin:16px 0 8px}.dd h3 small{font-weight:400}
+.spec{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:12px}.spec td{border-top:1px solid var(--line);padding:8px 4px;vertical-align:top}.spec td:first-child{color:var(--dim);width:40%}
+.spec a{color:var(--ac)}
+.split{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(4,6,12,.85);border:1px solid var(--line);border-radius:99px;padding:8px 16px;font-size:12px;color:var(--dim);backdrop-filter:blur(10px)}
+.split input{width:180px;accent-color:var(--ac)}
+.split[hidden]{display:none}
+.info{position:relative;display:inline-flex;vertical-align:middle;margin-left:6px;cursor:help;outline:none}.info>i{font:600 10.5px/1 Inter,sans-serif;font-style:normal;width:16px;height:16px;border-radius:50%;border:1px solid var(--dim);color:var(--dim);display:inline-flex;align-items:center;justify-content:center}
+.info>span{display:none;position:absolute;z-index:20;left:-120px;top:22px;width:250px;background:#0d1422;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.45;color:var(--ink);font-weight:400;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.info:hover>span,.info:focus>span{display:block}.info:hover>i,.info:focus>i{border-color:var(--ac);color:var(--ac)}
+.lgr{display:flex;align-items:center;gap:8px}.home{font-size:28px;line-height:1;color:#fff;text-decoration:none;padding:0 8px 4px 0;font-weight:300}.home:hover{color:var(--ac)}.home:hover{color:var(--ac);border-color:var(--ac)}
+.tl{margin-top:20px;border-top:1px solid var(--line);padding-top:16px}.tlh{display:flex;justify-content:space-between;gap:10px;font-size:13px}.tlh span{color:var(--dim);font-size:12px;text-align:right}
+#tlc svg{width:100%;height:auto;display:block;margin-top:12px}#tlc rect.bar{cursor:pointer}#tlc text{font:10.5px Inter,sans-serif;fill:var(--dim)}
+.tlk[hidden]{display:none}.tln{font-size:11.5px;color:var(--dim);line-height:1.45;margin-top:8px}.tlk{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--dim);margin-top:8px}.tlk i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#3b82f6,#22d3ee,#a3e635,#facc15,#fb923c)}
+.tlm{display:flex;gap:6px;margin-top:10px}.tlm button{flex:1;border:1px solid var(--line);background:none;border-radius:9px;padding:8px;font-size:12.5px;cursor:pointer}.tlm button.on{border-color:var(--ac);color:var(--ac)}
+@media(max-width:820px){.meter{display:none}#intro .flow{display:none}#intro p{font-size:15px}}
+@media(max-width:820px){.app{grid-template-columns:1fr;grid-template-rows:52vh minmax(0,1fr)}aside{order:2;border-right:0;border-top:1px solid var(--line)}main{order:1}.hd p{display:none}}
+</style>
+<div id="load"><div><b id="pct">0</b><i>Loading fingerprints</i></div></div>
+<div id="intro" role="dialog" aria-labelledby="ih"><div class="card">
+  <h1 id="ih">A satellite sent <b id="imb">4.6 MB</b> instead of <b id="igb">7.6 GB</b>.</h1>
+  <p id="ip">Every 640 m tile of this region became 64 bytes in orbit. Ask it anything, from the ground.</p>
+  <div class="flow"><span>Satellite reads each tile</span><i>→</i><span>64 bytes go down</span><i>→</i><span>You ask, here</span></div>
+  <div class="acts"><button class="p" id="iw">Ask the satellite</button><button id="ix">Explore the map</button></div>
+</div></div>
+<div class="app">
+<aside>
+  <div class="hd"><div class="lgr"><a class="home" href="../" aria-label="Back to the OrbitQL website" title="Back to the website">←</a><div class="lg"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><path d="M53.65 28.02 L53.54 28.49 L53.43 28.96 L53.29 29.44 L53.15 29.91 L52.99 30.39 L52.81 30.87 L52.62 31.34 L52.42 31.82 L52.20 32.30 L51.97 32.78 L51.72 33.26 L51.46 33.74 L51.19 34.21 L50.91 34.69 L50.61 35.16 L50.30 35.63 L49.97 36.10 L49.64 36.56 L49.29 37.02 L48.93 37.48 L48.56 37.94 L48.18 38.39 L47.78 38.84 L47.38 39.28 L46.96 39.71 L46.54 40.15 L46.10 40.57 L45.66 40.99 L45.20 41.41 L44.74 41.81 L44.27 42.21 L43.79 42.61 L43.30 42.99 L42.80 43.37 L42.30 43.74 L41.79 44.11 L41.27 44.46 L40.74 44.81 L40.21 45.14 L39.68 45.47 L39.14 45.79 L38.59 46.10 L38.04 46.40 L37.49 46.69 L36.93 46.97 L36.37 47.24 L35.80 47.50 L35.24 47.75 L34.67 47.99 L34.09 48.22 L33.52 48.43 L32.95 48.64 L32.37 48.83 L31.80 49.01 L31.23 49.18 L30.65 49.34 L30.08 49.49 L29.51 49.62 L28.94 49.74 L28.37 49.85 L27.80 49.95 L27.24 50.04 L26.68 50.11 L26.13 50.17 L25.57 50.22 L25.03 50.26 L24.49 50.28 L23.95 50.29 L23.42 50.29 L22.89 50.27 L22.37 50.25 L21.86 50.21 L21.35 50.16 L20.85 50.09 L20.36 50.02 L19.88 49.93 L19.40 49.83 L18.94 49.71 L18.48 49.59 L18.03 49.45 L17.59 49.30 L17.17 49.14 L16.75 48.96 L16.34 48.78 L15.94 48.58 L15.56 48.38 L15.18 48.16 L14.82 47.93 L14.47 47.69 L14.13 47.44 L13.80 47.17 L13.48 46.90 L13.18 46.62 L12.89 46.32 L12.62 46.02 L12.35 45.71 L12.10 45.39 L11.87 45.06 L11.65 44.72 L11.44 44.37 L11.24 44.01 L11.07 43.65 L10.90 43.27 L10.75 42.89 L10.61 42.51 L10.49 42.11 L10.38 41.71 L10.29 41.30 L10.21 40.88 L10.15 40.46 L10.10 40.03 L10.07 39.60 L10.06 39.16 L10.05 38.72 L10.07 38.27 L10.09 37.82 L10.14 37.36 L10.19 36.90 L10.27 36.44 L10.35 35.98 L10.46 35.51 L10.57 35.04 L10.71 34.56 L10.85 34.09 L11.01 33.61 L11.19 33.13 L11.38 32.66 L11.58 32.18 L11.80 31.70 L12.03 31.22 L12.28 30.74 L12.54 30.26 L12.81 29.79 L13.09 29.31 L13.39 28.84 L13.70 28.37 L14.03 27.90 L14.36 27.44 L14.71 26.98 L15.07 26.52 L15.44 26.06 L15.82 25.61 L16.22 25.16 L16.62 24.72 L17.04 24.29 L17.46 23.85 L17.90 23.43 L18.34 23.01 L18.80 22.59 L19.26 22.19 L19.73 21.79 L20.21 21.39 L20.70 21.01 L21.20 20.63 L21.70 20.26 L22.21 19.89 L22.73 19.54 L23.26 19.19 L23.79 18.86 L24.32 18.53 L24.86 18.21 L25.41 17.90 L25.96 17.60 L26.51 17.31 L27.07 17.03 L27.63 16.76 L28.20 16.50 L28.76 16.25 L29.33 16.01 L29.91 15.78 L30.48 15.57 L31.05 15.36 L31.63 15.17 L32.20 14.99 L32.77 14.82 L33.35 14.66 L33.92 14.51 L34.49 14.38 L35.06 14.26 L35.63 14.15 L36.20 14.05 L36.76 13.96 L37.32 13.89 L37.87 13.83 L38.43 13.78 L38.97 13.74 L39.51 13.72 L40.05 13.71 L40.58 13.71 L41.11 13.73 L41.63 13.75 L42.14 13.79 L42.65 13.84 L43.15 13.91 L43.64 13.98 L44.12 14.07 L44.60 14.17 L45.06 14.29 L45.52 14.41 L45.97 14.55 L46.41 14.70 L46.83 14.86 L47.25 15.04 L47.66 15.22 L48.06 15.42 L48.44 15.62 L48.82 15.84 L49.18 16.07 L49.53 16.31 L49.87 16.56 L50.20 16.83 L50.52 17.10 L50.82 17.38" fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/><line x1="28.70" y1="48.58" x2="37.70" y2="57.58" stroke="#8fd3ff" stroke-width="4" stroke-linecap="round"/><rect x="24.70" y="24.70" width="4" height="4" rx=".9" fill="#8fd3ff"/><rect x="24.70" y="30.00" width="4" height="4" rx=".9" fill="#8fd3ff"/><rect x="24.70" y="35.30" width="4" height="4" rx=".9" fill="#8fd3ff"/><rect x="30.00" y="24.70" width="4" height="4" rx=".9" fill="#8fd3ff"/><rect x="30.00" y="30.00" width="4" height="4" rx=".9" fill="#8fd3ff"/><rect x="30.00" y="35.30" width="4" height="4" rx=".9" fill="#8fd3ff"/><rect x="35.30" y="24.70" width="4" height="4" rx=".9" fill="#8fd3ff"/><rect x="35.30" y="30.00" width="4" height="4" rx=".9" fill="#8fd3ff"/><rect x="35.30" y="35.30" width="4" height="4" rx=".9" fill="#8fd3ff"/><circle cx="53.62" cy="22.29" r="4" fill="#ffffff"/></svg><span class="wm">Orbit<b>QL</b></span> <span>Explorer</span></div></div>
+    <div class="mode" id="rg" style="margin-top:14px;grid-template-columns:1fr 1fr"></div>
+    <div class="kpis" id="kpis"></div></div>
+
+  <div class="st" id="ask">
+    <form id="wf" autocomplete="off"><div class="sbox"><input id="wq" list="wl" placeholder="Ask the satellite, e.g. water" aria-label="Ask the satellite in words"><button id="wgo" aria-label="Ask">Ask</button></div><datalist id="wl"></datalist></form>
+    <p class="hint">Or click any tile on the map to find places like it.</p>
+    <div class="hlt" id="hlt"></div>
+  </div>
+
+  <div class="st" id="out" hidden>
+    <div class="rh" id="rh"></div>
+    <div class="res" id="res"></div>
+    <div class="galh" id="galh">Best matches <small>Mark ✓ right or ✗ wrong to sharpen the answer</small></div>
+    <div class="gal" id="gal"></div>
+    <div class="tl" id="tlb" hidden><div class="tlh"><b>Since when?</b><span id="tls"></span></div>
+      <button class="go o" id="tlgo">Ask every pass since 2024</button>
+      <div id="tlc"></div><div class="tlk" id="tlk" hidden></div></div>
+    <div class="acts2"><button class="go o" id="share">Copy a link to this answer</button><button class="lnk" id="clr">Clear</button></div>
+  </div>
+
+  <details class="st dd" id="more"><summary>More tools</summary>
+    <h3>Pass</h3>
+    <div class="mode" id="dt"><button data-s="winter" class="on">Winter</button><button data-s="summer">Summer</button></div>
+    <button class="go o" id="chg" style="margin-top:12px">What changed between the two passes?</button>
+    <h3 style="margin-top:20px">How sure must a match be?</h3>
+    <div class="mode" id="sv3" style="grid-template-columns:1fr 1fr 1fr"><button data-v="0">Find more</button><button data-v="1" class="on">Balanced</button><button data-v="2">Only sure</button></div>
+    <h3 style="margin-top:20px">Teach by examples <small>(while this panel is open, clicks on the map add examples)</small></h3>
+    <div class="mode"><button id="mP" class="on">This</button><button id="mN" class="n">Not this</button></div>
+    <div class="cnt"><div><b id="nP">0</b>examples</div><div><b id="nN">0</b>counter-examples</div></div>
+    <button class="go" id="go" disabled>Search every tile</button>
+    <div class="sv" id="sv" hidden><input id="sn" class="qs" placeholder="Name this question" maxlength="40"><button class="go" id="sb" style="margin-top:8px">Save to my questions</button></div>
+    <h3 style="margin-top:20px">Saved questions</h3>
+    <input id="qs" class="qs" placeholder="Search questions, e.g. farm" autocomplete="off" aria-label="Search saved questions">
+    <div class="chips" id="pre"></div>
+  </details>
+
+  <details class="st dd" id="eng"><summary>For engineers</summary><div id="spec"></div></details>
+  <div class="note" id="src"></div>
+</aside>
+<main id="mp">
+  <canvas id="cv"></canvas>
+  <div class="meter" id="meter"></div>
+  <div class="toast" id="toast">Scroll to zoom · drag to move · click a tile to use it as an example</div>
+  <div class="bar"><button id="cmp" aria-label="Compare winter and summer" title="Compare the two passes">⇆</button><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="zr" aria-label="Reset view">⤢</button></div>
+  <div class="split" id="splitw" hidden><span>Winter</span><input type="range" id="splitr" min="0" max="100" value="50" aria-label="Compare position"><span>Summer</span></div>
+  <div class="bytes" id="hov"><div class="row"><canvas id="hc" width="64" height="64"></canvas><div><span id="hl"></span><code id="hx"></code></div></div></div>
+</main>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const REGIONS = [{id: 'nile', name: 'Nile Delta', base: 'data/'}, {id: 'alex', name: 'Alexandria', base: 'data/alex/'}];
+const HS = location.hash.slice(1).split('?'), QP = new URLSearchParams(HS[1] || '');
+const RG = REGIONS.find(r => r.id === HS[0]) || REGIONS[0], BASE = RG.base;
+let use = 'both', M, GW, N, D = 64, X = {}, X2, valid = {}, both, imgs = {}, RAW = {}, score = null, chg = null, P = new Set(), Nn = new Set(), mode = 1, preset = null, hover = -1, season = 'winter';
+const PRESETS = {nile: [{k: 40, n: 'Farmland', sev: 0}, {k: 60, n: 'Open desert', sev: 0}, {k: 50, n: 'Towns & villages', sev: 2}],
+  alex: [{k: 40, n: 'Farmland', sev: 0}, {k: 50, n: 'Towns & cities', sev: 0}, {k: 80, n: 'Water', sev: 0}]};
+// raw bytes of one 640 m Sentinel-2 tile at native resolution: 4 x 64x64 + 6 x 32x32 + 3 x (640/60)^2 samples, 12 bits each
+const NATIVE = Math.round((4 * 4096 + 6 * 1024 + 3 * (640 / 60) ** 2) * 12 / 8);
+const fmtB = b => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(b >= 1e8 ? 0 : 1) + ' MB' : Math.round(b / 1e3) + ' KB';
+// free text (any English words, read by a 23 MB language model in the browser) is switched on only where our rule passed:
+// through the language model, the 50 test phrases must stay within 3 points of the real MS-CLIP text encoder.
+// Nile: 56.7% vs 58.1% (passed). Alexandria: 66.2% vs 69.4% (failed by 0.2 point).
+const FREE_OK = RG.id === 'nile';
+const tip = t => `<span class="info" tabindex="0" aria-label="${t.replace(/<[^>]+>/g, '')}"><i>i</i><span>${t}</span></span>`;
+const PRE = PRESETS[RG.id], QKEY = RG.id === 'nile' ? 'orbitql-explorer-questions' : 'orbitql-explorer-questions-' + RG.id;
+const SEV = [0, 1, 2]; let sev = 1; const cutOf = () => 1 / (1 + Math.exp(-SEV[sev]));
+const prog = [0, 0, 0, 0, 0]; const showProg = () => $('#pct').textContent = Math.round(prog.reduce((a, b) => a + b) / prog.length * 100);
+async function get(url, w) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url); const n = +r.headers.get('content-length') || 0, rd = r.body.getReader(), ch = []; let got = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; ch.push(value); got += value.length; prog[w] = n ? got / n : .5; showProg(); }
+  prog[w] = 1; showProg(); return new Blob(ch, {type: r.headers.get('content-type') || ''});
+}
+// fingerprints travel as a lossless grayscale PNG (40% lighter than base64 text), stored dimension by dimension
+async function pngBytes(blob, n) {
+  const bm = await createImageBitmap(blob, {premultiplyAlpha: 'none', colorSpaceConversion: 'none'});
+  const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(bm.width, bm.height) : Object.assign(document.createElement('canvas'), {width: bm.width, height: bm.height});
+  const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(bm, 0, 0); const px = g.getImageData(0, 0, bm.width, bm.height).data;
+  const out = new Uint8Array(n * D); for (let j = 0; j < D; j++) { const o = j * n; for (let t = 0; t < n; t++) out[t * D + j] = px[(o + t) * 4]; }
+  return out;
+}
+async function codesAt(stem, n, w) {        // stem without extension; PNG first, base64 text as fallback
+  try { const b = w == null ? await (await fetch(stem + '.png')).blob() : await get(stem + '.png', w); if (b.type && !b.type.startsWith('image')) throw 0; const o = await pngBytes(b, n); if (o.length === n * D) return o; } catch (e) {}
+  const t = w == null ? await (await fetch(stem + '.txt')).text() : await (await get(stem + '.txt', w)).text();
+  return Uint8Array.from(atob(t.trim()), c => c.charCodeAt(0));
+}
+(async () => {
+  M = JSON.parse(await (await get(BASE + 'meta.json', 0)).text());
+  GW = M.grid_w; N = GW * GW;
+  const ss = M.dates.map(d => d.season);
+  // light 1600 px pictures first; the full 3200 px ones arrive in the background for zooming
+  const got = await Promise.all(ss.flatMap((s, i) => [codesAt(`${BASE}codes_${s}`, N, 1 + i * 2), get(`${BASE}${s}_s.webp`, 2 + i * 2).catch(() => null).then(b => b && b.type.startsWith('image') ? b : get(`${BASE}${s}.jpg`, 2 + i * 2))]));
+  both = new Uint8Array(N).fill(1);
+  for (let i = 0; i < ss.length; i++) {
+    const s = ss[i]; RAW[s] = got[i * 2];
+    imgs[s] = await createImageBitmap(got[i * 2 + 1]);
+    valid[s] = Uint8Array.from(M.valid[s], c => c === '1');
+    for (let t = 0; t < N; t++) both[t] &= valid[s][t];
+  }
+  // decode + standardise each date on the windows valid at both dates
+  let nb = 0; for (let t = 0; t < N; t++) nb += both[t];
+  for (const s of ss) {
+    const x = new Float32Array(N * D), mu = new Float64Array(D), sd = new Float64Array(D), raw = RAW[s];
+    for (let t = 0; t < N; t++) for (let j = 0; j < D; j++) x[t * D + j] = raw[t * D + j] * M.s[j] + M.lo[j];
+    for (let t = 0; t < N; t++) if (both[t]) for (let j = 0; j < D; j++) mu[j] += x[t * D + j];
+    for (let j = 0; j < D; j++) mu[j] /= nb;
+    for (let t = 0; t < N; t++) if (both[t]) for (let j = 0; j < D; j++) sd[j] += (x[t * D + j] - mu[j]) ** 2;
+    for (let j = 0; j < D; j++) sd[j] = Math.sqrt(sd[j] / nb) + 1e-6;
+    for (let t = 0; t < N; t++) for (let j = 0; j < D; j++) x[t * D + j] = both[t] ? (x[t * D + j] - mu[j]) / sd[j] : 0;
+    X[s] = x;
+  }
+  X2 = new Float32Array(N * 2 * D);
+  for (let t = 0; t < N; t++) { X2.set(X.winter.subarray(t * D, t * D + D), t * 2 * D); X2.set(X.summer.subarray(t * D, t * D + D), t * 2 * D + D); }
+  M.nb = nb;
+  // what a satellite would send: one fingerprint per 640 m tile (the page reads one every 320 m for a finer map)
+  let nt = 0; for (let t = 0; t < N; t++) if (both[t] && Math.floor(t / GW) % 2 === 0 && (t % GW) % 2 === 0) nt++;
+  M.nt = nt;
+  const raw = NATIVE * nt * 2, cb = nt * 2 * 64;
+  const dl = M.dates.map(d => d.date).join(' and ');
+  $('#kpis').innerHTML = `<div><b>${(nt * 2).toLocaleString('en-US')}</b>tiles, 2 passes</div><div><b>${fmtB(cb)}</b>sent, not ${fmtB(raw)}</div><div><b>0</b>images</div>`;
+  renderSpec(raw, cb, dl);
+  $('#src').textContent = `Contains modified Copernicus Sentinel-2 data (${dl}). Reference map: ESA WorldCover. Encoder: ${M.encoder}. Codebook fitted on EuroSAT only, never on this region. Questions use the pass you select, or both.`;
+  $('#dt').style.gridTemplateColumns = '1fr 1fr 1fr';
+  $('#dt').innerHTML = M.dates.map((d, i) => `<button data-s="${esc(d.season)}">${esc(d.season[0].toUpperCase() + d.season.slice(1))}<small style="display:block;font-size:12px;opacity:.7">${esc(new Date(d.date + 'T12:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'}))}</small></button>`).join('')
+    + `<button data-s="both" class="on">Both<small style="display:block;font-size:12px;opacity:.7">passes</small></button>`;
+  loadLib(); renderLib(); loadWords();
+  $('#ip').textContent = `Every 640 m tile of ${M.name} became 64 bytes in orbit, on two passes. Ask it anything, from the ground.`;
+  $('#rg').innerHTML = REGIONS.map(r => `<button data-r="${r.id}" class="${r === RG ? 'on' : ''}">${esc(r.name)}</button>`).join('');
+  renderHL();
+  $('#imb').textContent = fmtB(cb); $('#igb').textContent = fmtB(raw);
+  $('#meter').innerHTML = `Images downloaded: <b>0</b> · fingerprints in this page: <b>${(nb * 2 * 64 / 1e6).toFixed(1)} MB</b>`;
+  $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 800);
+  fit(); draw(); setTimeout(() => $('#toast').style.opacity = 0, 5000);
+  setTimeout(() => ss.forEach(s => fetch(`${BASE}${s}.jpg`).then(r => r.ok ? r.blob() : null).then(b => b && createImageBitmap(b)).then(bm => { if (bm) { imgs[s] = bm; draw(); } }).catch(() => {})), 2500);
+})();
+
+/* ---------- view: unit = one 320 m step; the image spans GW + 1 steps ---------- */
+const cv = $('#cv'), cx = cv.getContext('2d'), mp = $('#mp');
+let W = 1, H = 1, dpr = 1, vs = 1, vx = 0, vy = 0;
+const S = () => GW + 1;
+function size() { dpr = Math.min(devicePixelRatio, 2); W = mp.clientWidth; H = mp.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }
+function fit() { size(); vs = Math.min(W, H) / S() * .96; vx = (W - S() * vs) / 2; vy = (H - S() * vs) / 2; }
+new ResizeObserver(() => { if (!M) return; const ox = vx + S() * vs / 2 - W / 2, oy = vy + S() * vs / 2 - H / 2; size(); vx = W / 2 - S() * vs / 2 + ox; vy = H / 2 - S() * vs / 2 + oy; draw(); }).observe(mp);
+function zoomAt(f, px, py) { const ns = Math.max(Math.min(W, H) / S() * .5, Math.min(vs * f, 160)); vx = px - (px - vx) * ns / vs; vy = py - (py - vy) * ns / vs; vs = ns; draw(); }
+const tileAt = (px, py) => { const c = Math.floor((px - vx) / vs - .5), r = Math.floor((py - vy) / vs - .5); return c >= 0 && r >= 0 && c < GW && r < GW ? r * GW + c : -1; };
+const cell = t => [vx + (t % GW + .5) * vs, vy + (Math.floor(t / GW) + .5) * vs];
+
+function draw() {
+  if (!M) return;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = '#000'; cx.fillRect(0, 0, W, H);
+  cx.imageSmoothingEnabled = vs < 40; cx.globalAlpha = score || chg || wscore || sscore || TLres ? .42 : 1;
+  const tlI = TLres ? (TLmode === 'date' ? TLv : TLres.dates.length - 1) : null;   // timeline views sit on a pass of the timeline itself
+  if (tlI != null && TL && !TL.img[tlI]) tlImage(tlI);
+  if (tlI != null && TL && TL.img[tlI] && TL.img[tlI] !== 'loading') { cx.drawImage(TL.img[tlI], vx, vy, S() * vs, S() * vs); }
+  else if (split) { const sx = W * splitAt; cx.save(); cx.beginPath(); cx.rect(0, 0, sx, H); cx.clip(); cx.drawImage(imgs.winter, vx, vy, S() * vs, S() * vs); cx.restore(); cx.save(); cx.beginPath(); cx.rect(sx, 0, W - sx, H); cx.clip(); cx.drawImage(imgs.summer, vx, vy, S() * vs, S() * vs); cx.restore(); }
+  else cx.drawImage(imgs[season], vx, vy, S() * vs, S() * vs);
+  cx.globalAlpha = 1;
+  const pad = vs > 10 ? .5 : 0;
+  const cut = cutOf(); if (score && !TLres) for (let t = 0; t < N; t++) { const p = score[t]; if (!(p > cut)) continue; const [x, y] = cell(t); cx.fillStyle = `rgba(143,211,255,${.3 + (p - cut) / (1 - cut) * .6})`; cx.fillRect(x + pad, y + pad, vs - 2 * pad, vs - 2 * pad); }
+  if (chg) for (let t = 0; t < N; t++) { const p = chg[t]; if (!(p > 0)) continue; const [x, y] = cell(t); cx.fillStyle = `rgba(255,${Math.round(190 - p * 120)},90,${.2 + p * .7})`; cx.fillRect(x, y, vs, vs); }
+  if (wscore && WD && !TLres) { const wc = wcut(), top = WD.sorted[0]; for (let t = 0; t < N; t++) { const p = wscore[t]; if (!(p >= wc)) continue; const [x, y] = cell(t); cx.fillStyle = `rgba(143,211,255,${.3 + (p - wc) / Math.max(1e-6, top - wc) * .6})`; cx.fillRect(x + pad, y + pad, vs - 2 * pad, vs - 2 * pad); } }
+  if (sscore && !TLres) { const sc = scut(), top = SS[0]; for (let t = 0; t < N; t++) { const p = sscore[t]; if (!(p >= sc)) continue; const [x, y] = cell(t); cx.fillStyle = `rgba(143,211,255,${.3 + (p - sc) / Math.max(1e-6, top - sc) * .6})`; cx.fillRect(x + pad, y + pad, vs - 2 * pad, vs - 2 * pad); } }
+  if (split && TLv == null) { const sx = W * splitAt; cx.fillStyle = '#fff'; cx.fillRect(sx - 1, 0, 2, H); }
+  if (TLres && TLmode === 'first') { const nd = TLres.dates.length; for (let t = 0; t < N; t++) { const f = TLres.first[t]; if (f < 0) continue; const [x, y] = cell(t); cx.fillStyle = tlColor(f / Math.max(1, nd - 1)); cx.fillRect(x + pad, y + pad, vs - 2 * pad, vs - 2 * pad); } }
+  else if (TLres && TLv != null) { const m = TLres.match[TLv]; for (let t = 0; t < N; t++) { if (!m[t]) continue; const [x, y] = cell(t); cx.fillStyle = 'rgba(143,211,255,.75)'; cx.fillRect(x + pad, y + pad, vs - 2 * pad, vs - 2 * pad); } }
+  const mark = (set, col) => { cx.lineWidth = Math.max(1.5, vs * .12); cx.strokeStyle = col; for (const t of set) { const [x, y] = cell(t), m = Math.max(1, vs * .1); cx.strokeRect(x + m, y + m, vs - 2 * m, vs - 2 * m); } };
+  mark(Nn, '#ff8a7a'); mark(P, '#ffffff');
+  if (hover >= 0) { const [x, y] = cell(hover); cx.strokeStyle = '#8fd3ff'; cx.lineWidth = 2; cx.strokeRect(x - vs / 2, y - vs / 2, vs * 2, vs * 2); }
+}
+
+/* ---------- input ---------- */
+let drag = null, moved = false;
+cv.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, vx, vy}; moved = false; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => {
+  const b = cv.getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top;
+  if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) moved = true; if (moved) { vx = drag.vx + dx; vy = drag.vy + dy; draw(); return; } }
+  const t = tileAt(px, py); if (t !== hover) { hover = t; showHover(t); draw(); }
+});
+cv.addEventListener('pointerup', e => {
+  const b = cv.getBoundingClientRect(); drag = null; if (moved || !M) return;
+  const t = tileAt(e.clientX - b.left, e.clientY - b.top); if (t < 0 || !both[t]) return;
+  if (!$('#more').open) { similar(t); return; }
+  const add = mode === 1 ? P : Nn, other = mode === 1 ? Nn : P;
+  if (add.has(t)) add.delete(t); else { add.add(t); other.delete(t); }
+  preset = null; chips(null); counts(); draw();
+});
+cv.addEventListener('pointerleave', () => { hover = -1; showHover(-1); draw(); });
+cv.addEventListener('wheel', e => { e.preventDefault(); const b = cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * .0015), e.clientX - b.left, e.clientY - b.top); }, {passive: false});
+$('#zi').onclick = () => zoomAt(1.5, W / 2, H / 2); $('#zo').onclick = () => zoomAt(1 / 1.5, W / 2, H / 2); $('#zr').onclick = () => { fit(); draw(); };
+$('#mP').onclick = () => { mode = 1; $('#mP').classList.add('on'); $('#mN').classList.remove('on'); };
+$('#mN').onclick = () => { mode = 0; $('#mN').classList.add('on'); $('#mP').classList.remove('on'); };
+function setUse(m) { use = m; if (m !== 'both') season = m; [...$('#dt').children].forEach(c => c.classList.toggle('on', c.dataset.s === m)); showHover(hover); draw(); }
+$('#dt').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setUse(b.dataset.s); if (score && P.size) search(); });
+const intro = '<div class="w">Pick a question, or click a few tiles that show what you want.</div>';
+function reset() { TLres = null; TLv = null; if ($('#tlc')) { $('#tlc').innerHTML = ''; $('#tls').textContent = ''; $('#tlk').hidden = true; $('#tlgo').hidden = false; } P.clear(); Nn.clear(); score = null; chg = null; wscore = null; sscore = null; wphrase = ''; simT = -1; preset = null; chips(null); $('#chg').classList.remove('on'); $('#sv').hidden = true; counts(); }
+$('#clr').onclick = () => { reset(); $('#out').hidden = true; $('#wq').value = ''; setURL(); draw(); };
+$('#go').onclick = () => search();
+$('#pre').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; const q = LIB[+b.dataset.i]; if (q.k != null && !q.w) runPreset(q, b); else reuse(q, b); });
+$('#qs').addEventListener('input', renderLib);
+$('#sb').onclick = () => { const n = $('#sn').value.trim(); if (!n || !lastW) return; LIB.push({n, w: Array.from(lastW), mode: lastMode, own: true}); saveLib(); $('#sn').value = ''; $('#sv').hidden = true; renderLib(); toast(`Saved “${n}”. It now works on every pass, with zero clicks.`); };
+const toast = m => { const t = $('#toast'); t.textContent = m; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.opacity = 0, 3500); };
+let LIB = [], lastW = null, lastMode = 'winter', pendingLib = null, last = null;
+function setSev(v) { sev = v; [...$('#sv3').children].forEach(c => c.classList.toggle('on', +c.dataset.v === v)); if (wscore && last && last.words) reportWords(); else if (sscore && last) reportSim(); else if (score && last) report(0, last.ms, last.clicks, last.reused); }
+$('#sv3').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSev(+b.dataset.v); });
+function loadLib() {
+  LIB = PRE.map(p => ({n: p.n, k: p.k}));
+  try { const own = JSON.parse(localStorage.getItem(QKEY) || '[]'); if (Array.isArray(own)) for (const q of own) if (q && typeof q.n === 'string' && ['winter', 'summer', 'both'].includes(q.mode) && Array.isArray(q.w) && q.w.length === (q.mode === 'both' ? 2 * D : D) + 1) LIB.push({n: q.n.slice(0, 40), w: q.w, mode: q.mode, own: true}); } catch (e) {}
+}
+function saveLib() { try { localStorage.setItem(QKEY, JSON.stringify(LIB.filter(q => q.own).map(q => ({n: q.n, w: q.w, mode: q.mode})))); } catch (e) {} }
+function renderLib() {
+  const f = $('#qs').value.trim().toLowerCase();
+  $('#pre').innerHTML = LIB.map((q, i) => (!f || q.n.toLowerCase().includes(f)) ? `<button class="chip" data-i="${i}">${esc(q.n)}${q.own ? '<small>mine</small>' : q.w ? '<small>saved</small>' : ''}</button>` : '').join('') || '<span style="color:var(--dim);font-size:13px">No saved question matches. Click tiles on the map to create it.</span>';
+}
+function reuse(q, btn) {
+  reset(); chips(btn); preset = q.k != null ? PRE.findIndex(p => p.k === q.k) : null; if (preset != null && preset >= 0) setSev(PRE[preset].sev);
+  setUse(q.mode);
+  const t0 = performance.now(), w = q.w, DD = q.mode === 'both' ? 2 * D : D, F = q.mode === 'both' ? X2 : X[q.mode]; score = new Float32Array(N); let hit = 0;
+  for (let i = 0; i < N; i++) { if (!both[i]) continue; let v = w[DD]; const o = i * DD; for (let j = 0; j < DD; j++) v += w[j] * F[o + j]; score[i] = 1 / (1 + Math.exp(-v)); if (score[i] > .5) hit++; }
+  report(hit, performance.now() - t0, 0, true);
+}
+$('#chg').onclick = () => changes();
+function chips(b) { document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); }
+function counts() { $('#nP').textContent = P.size; $('#nN').textContent = Nn.size; $('#go').disabled = P.size < 3; }
+
+function showHover(t) {
+  const h = $('#hov'); if (t < 0 || !valid[season][t]) { h.classList.remove('on'); return; }
+  const r = Math.floor(t / GW), c = t % GW, im = imgs[season], k = im.width / S(), hc = $('#hc').getContext('2d');
+  hc.drawImage(im, c * k, r * k, 2 * k, 2 * k, 0, 0, 64, 64);
+  let hex = ''; const raw = RAW[season]; for (let j = 0; j < 64; j++) hex += raw[t * 64 + j].toString(16).padStart(2, '0') + (j % 16 === 15 ? ' ' : '');
+  $('#hl').textContent = `${season[0].toUpperCase() + season.slice(1)} pass · 640 m tile · 64 bytes sent to ground` + (score ? (score[t] > cutOf() ? ' · match' : ' · no match') : '');
+  $('#hx').textContent = hex.toUpperCase(); h.classList.add('on');
+}
+
+/* ---------- learning the question: logistic regression on both passes' fingerprints ---------- */
+function search() {
+  if (P.size < 1) return;
+  chg = null; $('#chg').classList.remove('on');
+  const t0 = performance.now(), DD = use === 'both' ? 2 * D : D, F = use === 'both' ? X2 : X[use];
+  const pos = [...P], negU = [...Nn];
+  let sd = 7; const rand = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  let rnd = []; while (rnd.length < 400) { const i = Math.floor(rand() * N); if (both[i] && !P.has(i) && !Nn.has(i)) rnd.push(i); }
+  const z = (w, i) => { let v = w[DD]; const o = i * DD; for (let j = 0; j < DD; j++) v += w[j] * F[o + j]; return v; };
+  function train(unl) {
+    const rows = [...pos.map(i => [i, 1, (unl.length + negU.length * 3) / pos.length]), ...negU.map(i => [i, 0, 3]), ...unl.map(i => [i, 0, 1])];
+    const w = new Float64Array(DD + 1), lr = .1, l2 = .05;
+    for (let ep = 0; ep < 400; ep++) {
+      const g = new Float64Array(DD + 1); let ws = 0;
+      for (const [i, y, wt] of rows) { const e = (1 / (1 + Math.exp(-z(w, i))) - y) * wt, o = i * DD; ws += wt; for (let j = 0; j < DD; j++) g[j] += e * F[o + j]; g[DD] += e; }
+      for (let j = 0; j < DD; j++) w[j] -= lr * (g[j] / ws + l2 * w[j]); w[DD] -= lr * g[DD] / ws;
+    }
+    return w;
+  }
+  let w = train(rnd);
+  for (let r = 0; r < 3; r++) { rnd = rnd.filter(i => z(w, i) < 0); w = train(rnd); }   // background tiles that look like the examples are probably examples too
+  score = new Float32Array(N); let hit = 0;
+  for (let i = 0; i < N; i++) { if (!both[i]) continue; score[i] = 1 / (1 + Math.exp(-z(w, i))); if (score[i] > .5) hit++; }
+  lastW = w; lastMode = use;
+  if (pendingLib) { pendingLib.w = Array.from(w); pendingLib.mode = use; pendingLib = null; renderLib(); }
+  else $('#sv').hidden = false;
+  report(hit, performance.now() - t0, P.size + Nn.size, false);
+}
+/* ---------- words: fingerprints of the word-aware encoder, scored against text prepared on the ground ---------- */
+let WD = null, WC = null, WZ = null, WN = null, wscore = null, wphrase = '';
+const WSUGS = {nile: ['water', 'city', 'houses', 'sand dunes', 'the Nile river', 'farmland'], alex: ['industrial area', 'informal settlement', 'small villages surrounded by fields', 'water', 'dense urban area', 'farmland']};
+const WSUG = WSUGS[RG.id];
+async function loadWords() {
+  try {
+    const [jb, raw] = await Promise.all([fetch(BASE + 'words.json'), codesAt(BASE + 'codes_words_winter', N)]);
+    if (!jb.ok) return;
+    WD = await jb.json();
+    if (raw.length !== N * D) return;
+    WZ = new Float32Array(N * D); WN = new Float32Array(N); WC = Uint8Array.from(WD.valid, c => c === '1');
+    for (let t = 0; t < N; t++) { let q = 0, m = 0; for (let j = 0; j < D; j++) { const z = raw[t * D + j] * WD.s[j] + WD.lo[j]; WZ[t * D + j] = z; q += z * z; m += z * WD.wmu[j]; } WN[t] = Math.sqrt(Math.max(1e-9, q + 2 * m + WD.mu2)); }
+    $('#wl').innerHTML = WD.phrases.map(p => `<option value="${esc(p)}">`).join('');
+    $('#wq').placeholder = (FREE_OK ? 'Ask anything, e.g. ' : 'Try: ') + WSUG[0];
+    renderHL();
+    if (QP.get('q')) { closeIntro(); askWords(QP.get('q')); }
+  } catch (e) {}
+}
+let FREEM = null;
+async function askFree(q) {
+  const ql = q.toLowerCase(), bl = Object.keys(WD.below || {}).find(p => p.toLowerCase() === ql);
+  showOut(`<small>You asked, in your own words</small>“${esc(q)}”`); $('#gal').innerHTML = ''; $('#galh').hidden = true;
+  if (!FREE_OK) { $('#res').innerHTML = `<div class="w"><b style="font-size:18px">Not available here yet</b>Pick one of the ${WD.phrases.length} measured phrases.${tip('Free text is switched on only where our rule passes: through the small language model, 50 test phrases must stay within 3 points of the real text encoder. Here they lost 3.2 points.')}</div>`; return; }
+  $('#res').innerHTML = `<div class="w">${TM.sess ? 'Reading your words…' : 'Loading the language model (23 MB, once)…'}</div>`;
+  let v = null;
+  try { v = await freeVector(q); } catch (e) { v = null; }
+  if (!v) {   // no model here: the prepared phrases, or an honest refusal
+    $('#res').innerHTML = bl ? `<div class="w"><b>${WD.below[bl]}% correct</b>below our 85% bar</div>`
+      : `<div class="w">Start typing to see the ${WD.phrases.length} measured phrases.</div>`; return;
+  }
+  if (!FREEM) FREEM = await fetch(BASE + 'free_measured.json').then(r => r.ok ? r.json() : {measured: {}}).catch(() => ({measured: {}}));
+  reset(); setUse('winter'); sev = 2; [...$('#sv3').children].forEach(c => c.classList.toggle('on', +c.dataset.v === 2)); wphrase = q; $('#wq').value = q; FREEQ = v;
+  const t0 = performance.now(), t = v.main.t, c = v.main.c, vals = []; wscore = new Float32Array(N).fill(-9);
+  for (let i = 0; i < N; i++) { if (!WC[i] || !both[i]) continue; let s_ = c; const o = i * D; for (let j = 0; j < D; j++) s_ += WZ[o + j] * t[j]; wscore[i] = s_ / WN[i]; vals.push(wscore[i]); }
+  vals.sort((a, b) => b - a); WD.sorted = vals; last = {ms: performance.now() - t0, clicks: 0, reused: false, words: true, free: true};
+  const m = FREEM.measured[ql] || FREEM.measured[q];
+  FREEQ.note = m ? m : (bl ? {below: WD.below[bl]} : null);
+  reportWords(); setURL();
+}
+function askWords(text) {
+  if (!WD) return;
+  const q = text.trim().toLowerCase(); if (!q) return;
+  let pi = WD.phrases.findIndex(p => p.toLowerCase() === q);
+  if (pi < 0 && !FREE_OK) pi = WD.phrases.findIndex(p => p.toLowerCase().includes(q) || q.includes(p.toLowerCase()));
+  if (pi < 0) { askFree(text.trim()); return; }
+  reset(); setUse('winter'); sev = 2; [...$('#sv3').children].forEach(c => c.classList.toggle('on', +c.dataset.v === 2)); wphrase = WD.phrases[pi]; $('#wq').value = wphrase;
+  const t0 = performance.now(), t = WD.t64[pi], c = WD.c[pi], vals = [];
+  wscore = new Float32Array(N).fill(-9);
+  for (let i = 0; i < N; i++) { if (!WC[i] || !both[i]) continue; let v = c; const o = i * D; for (let j = 0; j < D; j++) v += WZ[o + j] * t[j]; wscore[i] = v / WN[i]; vals.push(wscore[i]); }
+  vals.sort((a, b) => b - a); WD.sorted = vals;
+  last = {ms: performance.now() - t0, clicks: 0, reused: false, words: true};
+  reportWords(); setURL();
+}
+const WTOP = [.12, .06, .025];
+function wcut() { const v = WD.sorted; return v[Math.min(v.length - 1, Math.floor(v.length * WTOP[sev]))]; }
+function wquality() {
+  if (last && last.free) {
+    const n = FREEQ && FREEQ.note;
+    const lm = 'Your words were read by a 23 MB language model running in this page.';
+    if (n && n.below != null) return `<div class="w score" style="border-color:#ffb36b"><b>${n.below}% correct</b>below our 85% bar${tip('Measured for this phrase on areas the encoder never trained on. The answer is shown so you can judge it. ' + lm)}</div>`;
+    if (n && n['WorldCover 2021']) { const p = n['WorldCover 2021'][0], b = n['Esri 2024'] ? n['Esri 2024'][0] : null;
+      const why = `Measured for this phrase against ESA WorldCover 2021${b != null ? ` (Esri 2024: ${b}%)` : ''}, on areas the encoder never trained on. ` + lm;
+      return p >= 85 ? `<div class="w score"><b>${p}% correct</b>checked against ESA's map${tip(why)}</div>`
+        : `<div class="w score" style="border-color:#ffb36b"><b>${p}% correct</b>below our 85% bar${tip(why + ' The answer is shown so you can judge it.')}</div>`; }
+    return `<div class="w score" style="border-color:var(--line);background:none"><b style="font-size:18px">Not measured</b>judge the best matches below${tip('No reference map covers this phrase, so it has no score. ' + lm)}</div>`;
+  }
+  const Q = WD.quality && WD.quality[wphrase];
+  if (!Q) return (WD.eye || []).includes(wphrase) ? `<div class="w"><b>Checked by eye</b>roads are not on the reference map${tip('This phrase was checked by looking at its best matches instead of being measured.')}</div>` : '';
+  const p = Q.q[sev], best = Q.q[2];
+  return `<div class="w score"><b>${p}% correct</b>checked against ESA's map${tip(`Measured on areas this encoder never trained on, against ESA's independent WorldCover map. A tile counts as right if it holds ${esc(Q.rule)}.${p < 85 && sev < 2 ? ` “Only sure” in More tools gives ${best}%.` : ''}`)}</div>`;
+}
+function reportWords() {
+  const cut = wcut(); let hit = 0; for (let i = 0; i < N; i++) if (wscore[i] >= cut) hit++;
+  showOut(`<small>You asked</small>“${esc(wphrase)}”`);
+  $('#res').innerHTML = `<div><b>${Math.round(hit * .32 * .32).toLocaleString('en-US')} km²</b>best matches</div><div><b>${Math.max(1, Math.round(last.ms))} ms</b>to search ${WD.sorted.length.toLocaleString('en-US')} fingerprints</div>
+    ${wquality()}`;
+  gallery(wscore, cut); draw();
+}
+$('#rg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.r === RG.id) return; location.hash = b.dataset.r; location.reload(); });
+addEventListener('hashchange', () => { if ((location.hash.slice(1).split('?')[0] || 'nile') !== RG.id) location.reload(); });
+function closeIntro() { $('#intro').classList.add('off'); }
+$('#ix').onclick = closeIntro;
+$('#iw').onclick = () => { closeIntro(); if (WD) { askWords(WSUG[0]); $('#wq').focus(); } else { const b = document.querySelector('#pre .chip'); if (b) b.click(); } };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeIntro(); });
+$('#wf').addEventListener('submit', e => { e.preventDefault(); askWords($('#wq').value); });
+
+/* ---------- highlights, results panel, gallery, similar search, share, compare, engineers ---------- */
+const HLS = {nile: [
+    {t: 'Every canal', d: 'Thin water lines, found from 64 bytes per tile', w: 'water'},
+    {t: 'Where people live', d: 'Towns and villages among the fields', p: 50},
+    {t: 'Sand dunes', d: 'Desert texture, asked in plain words', w: 'sand dunes'},
+    {t: 'What changed since winter', d: 'Compare two passes without one image', c: 1}],
+  alex: [
+    {t: 'Industrial zones', d: 'Port, factories and warehouses, in words', w: 'industrial area'},
+    {t: 'Informal settlements', d: 'Dense unplanned housing, in words', w: 'informal settlement'},
+    {t: 'Water', d: 'Sea, Lake Mariout and canals, from 30 examples', p: 80},
+    {t: 'Villages in the fields', d: 'Small villages surrounded by farmland', w: 'small villages surrounded by fields'}]};
+const HL = HLS[RG.id];
+function hlScore(h) {
+  if (h.w && WD && WD.quality && WD.quality[h.w]) return WD.quality[h.w].q[2] + '% right';
+  if (h.p != null) return 'measured';
+  return '';
+}
+function renderHL() {
+  const ok = h => !h.w || (WD && WD.phrases.includes(h.w));
+  $('#hlt').innerHTML = HL.filter(ok).map((h, i) => `<button data-h="${HL.indexOf(h)}"><canvas width="88" height="88"></canvas><span><b>${esc(h.t)}</b><small>${esc(h.d)}</small></span><em>${esc(hlScore(h))}</em></button>`).join('');
+  if (!M || !imgs.winter) return;
+  $('#hlt').querySelectorAll('button').forEach(b => {   // icon = the region's own best answer to that question
+    const h = HL[+b.dataset.h], g = b.querySelector('canvas').getContext('2d'), im = imgs[h.c ? 'summer' : 'winter'], k = im.width / S();
+    let best = -1, bv = -1e9;
+    for (let t = 0; t < N; t++) {
+      if (!both[t]) continue; const r = Math.floor(t / GW), c = t % GW; if (r < 2 || c < 2 || r > GW - 4 || c > GW - 4) continue; let v;
+      if (h.w && WD && WC[t]) { const pi = WD.phrases.indexOf(h.w), tt = WD.t64[pi]; v = WD.c[pi]; for (let j = 0; j < D; j++) v += WZ[t * D + j] * tt[j]; v /= WN[t]; }
+      else if (h.p != null) v = M.label[t] === h.p ? M.purity[t] + (t % 7) * .01 : -1;
+      else if (h.c) { v = 0; for (let j = 0; j < D; j++) v += (X.winter[t * D + j] - X.summer[t * D + j]) ** 2; }
+      else continue;
+      if (v > bv) { bv = v; best = t; }
+    }
+    if (best < 0) return; const r = Math.floor(best / GW) - 1, c = best % GW - 1;
+    g.drawImage(im, c * k, r * k, 4 * k, 4 * k, 0, 0, 88, 88);
+  });
+}
+$('#hlt').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const h = HL[+b.dataset.h]; closeIntro();
+  if (h.w) askWords(h.w); else if (h.c) changes(); else if (h.p != null) { const q = LIB.find(x => x.k === h.p); if (q) runPreset(q, null); }
+});
+function showOut(head) { $('#tlb').hidden = !TLok || !!chg; $('#out').hidden = false; $('#galh').hidden = false; $('#rh').innerHTML = head; $('#out').scrollIntoView({block: innerWidth > 820 ? 'nearest' : 'start', behavior: 'smooth'}); }
+let GT = [];
+function gallery(arr, cut) {
+  const order = [], taken = new Set();
+  const idx = []; for (let i = 0; i < N; i++) if (both[i] && arr[i] >= cut) idx.push(i);
+  idx.sort((a, b) => arr[b] - arr[a]);
+  for (const t of idx) {           // spread the picks: no two from the same 1.3 km
+    const r = Math.floor(t / GW), c = t % GW; let near = false;
+    for (const u of order) if (Math.abs(Math.floor(u / GW) - r) < 4 && Math.abs(u % GW - c) < 4) { near = true; break; }
+    if (!near) order.push(t); if (order.length >= 8) break;
+  }
+  GT = order;
+  $('#gal').innerHTML = order.map(t => `<div class="gi${P.has(t) ? ' y' : Nn.has(t) ? ' n' : ''}" data-t="${t}"><canvas width="96" height="96" title="Zoom to this tile"></canvas><div class="gb"><button data-a="1" aria-label="Right">✓</button><button data-a="0" aria-label="Wrong">✗</button></div></div>`).join('') || '<span style="color:var(--dim);font-size:13px">No match at this level.</span>';
+  const im = imgs[season], k = im.width / S();
+  $('#gal').querySelectorAll('.gi').forEach(d => { const t = +d.dataset.t, r = Math.floor(t / GW), c = t % GW; d.querySelector('canvas').getContext('2d').drawImage(im, c * k, r * k, 2 * k, 2 * k, 0, 0, 96, 96); });
+}
+$('#gal').addEventListener('click', e => {
+  const d = e.target.closest('.gi'); if (!d) return; const t = +d.dataset.t, a = e.target.closest('button');
+  if (!a) { const [x, y] = cell(t); const ns = 40; vx = W / 2 - (x - vx) * ns / vs; vy = H / 2 - (y - vy) * ns / vs; vs = ns; draw(); return; }
+  teach(t, a.dataset.a === '1');
+});
+function teach(t, yes) {        // ✓ / ✗ on a match: the answer becomes examples, then the user's corrections are learned
+  const arr = wscore || sscore || score;
+  if (!P.size && arr) { const order = [...arr.keys()].filter(i => both[i] && arr[i] > -9).sort((a, b) => arr[b] - arr[a]); order.slice(0, 30).forEach(i => P.add(i)); order.slice(-10).forEach(i => Nn.add(i)); }
+  const ph = wphrase; (yes ? Nn : P).delete(t); (yes ? P : Nn).add(t);
+  wscore = null; sscore = null; if (!wphrase) setUse('both'); counts(); search();
+  toast(yes ? 'Learned: more like this one.' : 'Learned: not this one.');
+  if (ph) $('#rh').innerHTML = `<small>You asked, then corrected</small>“${esc(ph)}”`;
+}
+let sscore = null, SS = [], simT = -1;
+function scut() { return SS[Math.min(SS.length - 1, Math.floor(SS.length * WTOP[sev]))]; }
+function similar(t) {
+  reset(); simT = t; setUse('both'); closeIntro();
+  const t0 = performance.now(), DD = 2 * D, o = t * DD; let qn = 0; for (let j = 0; j < DD; j++) qn += X2[o + j] ** 2; qn = Math.sqrt(qn) + 1e-9;
+  sscore = new Float32Array(N).fill(-9); const vals = [];
+  for (let i = 0; i < N; i++) { if (!both[i]) continue; let v = 0, n = 0; const p = i * DD; for (let j = 0; j < DD; j++) { v += X2[p + j] * X2[o + j]; n += X2[p + j] ** 2; } sscore[i] = v / (Math.sqrt(n) + 1e-9) / qn; vals.push(sscore[i]); }
+  vals.sort((a, b) => b - a); SS = vals; last = {ms: performance.now() - t0, clicks: 1, reused: false};
+  reportSim(); setURL();
+}
+function reportSim() {
+  const cut = scut(); let hit = 0; for (let i = 0; i < N; i++) if (sscore[i] >= cut) hit++;
+  showOut('<small>Places like the tile you clicked</small>One click, both passes');
+  $('#res').innerHTML = `<div><b>${Math.round(hit * .32 * .32).toLocaleString('en-US')} km²</b>most similar</div><div><b>${Math.max(1, Math.round(last.ms))} ms</b>to compare ${SS.length.toLocaleString('en-US')} fingerprints</div>
+    <div class="w">Mark the matches ✓ or ✗ to sharpen the answer.${tip('No reference map knows what you clicked, so there is no score here. Your ✓ and ✗ teach OrbitQL your question in under a second.')}</div>`;
+  P.clear(); P.add(simT); gallery(sscore, cut); P.clear(); draw();
+}
+function setURL() { try { history.replaceState(null, '', '#' + RG.id + (wphrase ? '?q=' + encodeURIComponent(wphrase) : '')); } catch (e) {} }
+$('#share').onclick = async () => {
+  const u = location.href; let ok = false;
+  try { await navigator.clipboard.writeText(u); ok = true; } catch (e) {}
+  toast(ok ? 'Link copied: it opens on this exact answer.' : 'Copy this link: ' + u);
+};
+let split = false, splitAt = .5;
+$('#cmp').onclick = () => { split = !split; $('#splitw').hidden = !split; $('#cmp').style.borderColor = split ? 'var(--ac)' : ''; draw(); };
+$('#splitr').oninput = e => { splitAt = e.target.value / 100; draw(); };
+let SPECARGS = null;
+function renderSpec(raw, cb, dl) {
+  SPECARGS = [raw, cb, dl];
+  const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
+  $('#spec').innerHTML = `<table class="spec">${[
+    row('Region', `${esc(M.name)}, 64 × 64 km`),
+    row('Passes', M.source && M.source.includes('L1C') ? `Sentinel-2 <b>L1C</b>, ${esc(dl)}: top-of-atmosphere, no atmospheric correction, the closest public data to what a satellite has on board. On the same passes, L1C beat corrected L2A on average: ${RG.id === 'alex' ? 'mean F1 over 5 questions 86.7 → 88.7 (trees 66 → 86% right; fields slightly lower, 83 → 81 F1)' : 'mean F1 over 4 questions 72.2 → 79.0 (towns 84 → 92% right, trees 16 → 34%)'}.` : `Sentinel-2 L2A (corrected on the ground), ${esc(dl)}. The L1C version of this region is pending: one of the two summer L1C tiles is missing from the public archive.`),
+    row('Tiles', `640 m, 13 bands. A satellite sends one fingerprint per tile: ${M.nt.toLocaleString('en-US')} per pass here. This page also reads the tiles in between (one every 320 m, ${M.nb.toLocaleString('en-US')} per pass) for a finer map`),
+    row('Raw tile', `${NATIVE.toLocaleString('en-US')} bytes from the sensor: 4 bands at 10 m (64 × 64 px), 6 at 20 m (32 × 32), 3 at 60 m, 12 bits per sample`),
+    row('Sent down', `64 bytes per tile: <b>${Math.round(NATIVE / 64)}× less</b> than the raw sensor data, and still about ${Math.round(NATIVE / 64 / 3)}× less than lossless compression, which stays under 3:1 on optical images. Here: ${fmtB(raw)} → ${fmtB(cb)} for 2 passes`),
+    row('Encoder', `${esc(M.encoder)}; int8 model 11.3 MB`),
+    row('Compression', `${esc(M.codebook)}`),
+    row('Onboard cost', `0.18 billion multiply-adds per tile; 1.85 ms per tile measured on a desktop CPU (int8); about 0.1–0.35 ms estimated on a Jetson Orin Nano class chip, to be measured on flight hardware`),
+    row('Words', `A second 11 MB student, distilled from IBM's Llama3-MS-CLIP and retrained on unlabeled Egyptian tiles; phrases are encoded on the ground and projected into the same 64 numbers. It reads corrected L2A tiles: an L1C version scored within 0 to 3 points, but our rule fixed before the test kept the L2A version`),
+    row('Free text', FREE_OK ? `Any English words, read in your browser by all-MiniLM-L6-v2 (23 MB) and mapped into the words space by a linear map trained on 4,329 phrases. On 50 test phrases it never saw: 56.7% vs 58.1% for the real text encoder ("Only sure", WorldCover), within our 3-point rule. Each phrase shows its own measured score when a reference map covers it (757 of 3,261 measurable phrases reach 85%).` : `Off for this region: on 50 test phrases the browser model reached 66.2% vs 69.4% for the real text encoder, 0.2 point over our 3-point limit. The measured phrases work as before.`),
+    row('Validation', `ESA WorldCover. Clicks: tiles at least 80% one land type. Words: rules fixed before testing (for example a town tile holds at least 25% buildings), scored on 6.4 km checkerboard squares the encoder never trained on; phrases under 85% are not offered`),
+    row('Search', `In your browser, no server: logistic regression on the fingerprints, or a dot product for words`),
+    TLok ? row('Since when?', `10 clear passes from 2024 to 2026 (Sentinel-2 L1C), one fingerprint per 640 m tile. Over time, words use the L1C words model (held-out ${RG.id === 'alex' ? '66.8% vs 69.9%' : '58.5% vs 58.7%'} for the main one). A tile is colored only when most passes agree.`) : '',
+    row('Open format', `<a href="${BASE}codes_winter.txt" target="_blank" rel="noopener">winter fingerprints</a> · <a href="${BASE}codes_summer.txt" target="_blank" rel="noopener">summer</a> · <a href="${BASE}meta.json" target="_blank" rel="noopener">metadata</a> (base64, 64 bytes per tile, row-major grid)`)
+  ].join('')}</table>`;
+}
+
+/* ---------- since when: every clear pass since 2024, fingerprints only ---------- */
+let TL = null, TLok = false, TLres = null, TLv = null, TLmode = 'first';
+const TLBASE = BASE + 'timeline/';
+fetch(TLBASE + 'timeline.json', {method: 'HEAD'}).then(r => { TLok = r.ok; if (TLok && SPECARGS) renderSpec(...SPECARGS); }).catch(() => {});
+const tlColor = f => { const st = [[59,130,246],[34,211,238],[163,230,53],[250,204,21],[251,146,60]], x = Math.min(.999, Math.max(0, f)) * (st.length - 1), i = Math.floor(x), k = x - i, a = st[i], b = st[i + 1]; return `rgba(${Math.round(a[0] + (b[0] - a[0]) * k)},${Math.round(a[1] + (b[1] - a[1]) * k)},${Math.round(a[2] + (b[2] - a[2]) * k)},.8)`; };
+const dec64 = t => Uint8Array.from(atob(t.trim()), c => c.charCodeAt(0));
+// the timeline keeps one fingerprint per 640 m tile (every other window); each page window reads its tile
+let TLJ = null;
+async function loadTL(kind) {          // kind 'c' (clicks fingerprints) or 'w' (words fingerprints); only what the question needs is downloaded
+  if (!TLJ) {
+    const J = await (await fetch(TLBASE + 'timeline.json')).json(), sw = J.sub_w || GW, sub = J.sub || 1;
+    const map = new Int32Array(N); for (let t = 0; t < N; t++) map[t] = Math.floor(Math.floor(t / GW) / sub) * sw + Math.floor((t % GW) / sub);
+    const NS = sw * sw, v = J.dates.map(d => Uint8Array.from(d.valid, ch => ch === '1'));
+    const vs = v.map(m => { const o = new Uint8Array(NS); for (let r = 0; r < GW; r += sub) for (let c = 0; c < GW; c += sub) o[(r / sub) * sw + c / sub] = m[r * GW + c]; return o; });
+    TLJ = TL = {J, dates: J.dates.map(d => d.date), c: [], w: [], v, vs, map, NS, img: []};
+  }
+  const T = TLJ, key = kind === 'w' ? 'words' : 'clicks';
+  if (!T[kind].length) {
+    let done = 0; $('#tls').textContent = `loading ${T.dates.length} passes…`;
+    await Promise.all(T.J.dates.map(async (d, i) => { T[kind][i] = await codesAt(TLBASE + d[key].replace(/\.txt$/, ''), T.NS); $('#tls').textContent = `loading passes… ${++done}/${T.dates.length}`; }));
+  }
+  return T;
+}
+async function tlImage(i) {
+  const T = TLJ; if (!T || T.img[i]) return;
+  T.img[i] = 'loading'; const b = await (await fetch(TLBASE + T.J.dates[i].image)).blob(); T.img[i] = await createImageBitmap(b); draw();
+}
+function trainLR(F, DD, pos, neg, pool) {   // same learner as the main search, on one pass (64 numbers)
+  let sd = 7; const rand = () => (sd = (sd * 16807) % 2147483647) / 2147483647; let rnd = [];
+  while (rnd.length < 400) { const i = Math.floor(rand() * N); if (pool[i] && !pos.includes(i) && !neg.includes(i)) rnd.push(i); }
+  const z = (w, i) => { let v = w[DD]; const o = i * DD; for (let j = 0; j < DD; j++) v += w[j] * F[o + j]; return v; };
+  const train = unl => { const rows = [...pos.map(i => [i, 1, (unl.length + neg.length * 3) / pos.length]), ...neg.map(i => [i, 0, 3]), ...unl.map(i => [i, 0, 1])], w = new Float64Array(DD + 1);
+    for (let ep = 0; ep < 400; ep++) { const g = new Float64Array(DD + 1); let ws = 0; for (const [i, y, wt] of rows) { const e = (1 / (1 + Math.exp(-z(w, i))) - y) * wt, o = i * DD; ws += wt; for (let j = 0; j < DD; j++) g[j] += e * F[o + j]; g[DD] += e; } for (let j = 0; j < DD; j++) w[j] -= .1 * (g[j] / ws + .05 * w[j]); w[DD] -= .1 * g[DD] / ws; }
+    return w; };
+  let w = train(rnd); for (let r = 0; r < 3; r++) { rnd = rnd.filter(i => z(w, i) < 0); w = train(rnd); } return w;
+}
+function stdz(raw, ok, n_) {      // a pass's fingerprints, standardised over its own clear tiles (as the page does for the main passes)
+  const NN = n_ || N, x = new Float32Array(NN * D), mu = new Float64Array(D), sd = new Float64Array(D); let n = 0;
+  for (let t = 0; t < NN; t++) if (ok[t]) { n++; for (let j = 0; j < D; j++) mu[j] += raw[t * D + j]; }
+  for (let j = 0; j < D; j++) mu[j] /= Math.max(1, n);
+  for (let t = 0; t < NN; t++) if (ok[t]) for (let j = 0; j < D; j++) sd[j] += (raw[t * D + j] - mu[j]) ** 2;
+  for (let j = 0; j < D; j++) sd[j] = Math.sqrt(sd[j] / Math.max(1, n)) + 1e-6;
+  for (let t = 0; t < NN; t++) if (ok[t]) for (let j = 0; j < D; j++) x[t * D + j] = (raw[t * D + j] - mu[j]) / sd[j];
+  return x;
+}
+async function runTL() {
+  $('#tlgo').hidden = true; const t0 = performance.now();
+  const useW = !!(wphrase && !P.size), T = await loadTL(useW ? 'w' : 'c'), nd = T.dates.length, J = T.J, NS = T.NS;
+  const expand = (sub, i) => { const out = new Float32Array(N).fill(-9), ok = T.v[i]; for (let t = 0; t < N; t++) if (ok[t]) out[t] = sub[T.map[t]]; return out; };
+  let scoreOf, absCut = null, kind;
+  if (wphrase && !P.size && J.words_codebook) {       // words: the pass's word fingerprints against the phrase
+    const cb = J.words_codebook; let tv = null, c0 = 0, pi = (cb.phrases || []).indexOf(wphrase);
+    if (pi >= 0) { tv = cb.t64[pi]; c0 = cb.c[pi]; }   // free text is not validated on the timeline's words model, so only measured phrases go back in time
+    if (!tv) { $('#tls').textContent = 'Only the measured phrases can be asked back in time for now.'; $('#tlgo').hidden = false; return; }
+    kind = 'words';
+    scoreOf = i => { const raw = T.w[i], ok = T.vs[i], sub = new Float32Array(NS).fill(-9);
+      for (let t = 0; t < NS; t++) { if (!ok[t]) continue; let v = c0, q = 0, m = 0; for (let j = 0; j < D; j++) { const z = raw[t * D + j] * cb.s[j] + cb.lo[j]; v += z * tv[j]; q += z * z; m += z * cb.wmu[j]; } sub[t] = v / Math.sqrt(Math.max(1e-9, q + 2 * m + cb.mu2)); }
+      return expand(sub, i); };
+  } else if (P.size) {                                   // examples: one-pass learner, applied to every pass
+    kind = 'examples'; const w = trainLR(X.winter, D, [...P], [...Nn], both);
+    scoreOf = i => { const ok = T.vs[i], x = stdz(T.c[i], ok, NS), sub = new Float32Array(NS).fill(-9); for (let t = 0; t < NS; t++) { if (!ok[t]) continue; let v = w[D]; for (let j = 0; j < D; j++) v += w[j] * x[t * D + j]; sub[t] = 1 / (1 + Math.exp(-v)); } return expand(sub, i); };
+    absCut = cutOf();
+  } else if (simT >= 0) {                                // one clicked tile: cosine to it, on every pass
+    kind = 'similar'; const q = X.winter.subarray(simT * D, simT * D + D); let qn = 0; for (let j = 0; j < D; j++) qn += q[j] * q[j]; qn = Math.sqrt(qn) + 1e-9;
+    scoreOf = i => { const ok = T.vs[i], x = stdz(T.c[i], ok, NS), sub = new Float32Array(NS).fill(-9); for (let t = 0; t < NS; t++) { if (!ok[t]) continue; let v = 0, n = 0; for (let j = 0; j < D; j++) { v += x[t * D + j] * q[j]; n += x[t * D + j] ** 2; } sub[t] = v / (Math.sqrt(n) + 1e-9) / qn; } return expand(sub, i); };
+  } else return;
+  const S = []; for (let i = 0; i < nd; i++) { S.push(scoreOf(i)); $('#tls').textContent = `asking pass ${i + 1}/${nd}…`; await new Promise(r => setTimeout(r)); }
+  if (absCut == null) { const v = []; for (let t = 0; t < N; t++) if (S[nd - 1][t] > -9) v.push(S[nd - 1][t]); v.sort((a, b) => b - a); absCut = v[Math.min(v.length - 1, Math.floor(v.length * WTOP[sev]))]; }
+  const match = S.map(sc => { const m = new Uint8Array(N); for (let t = 0; t < N; t++) m[t] = sc[t] >= absCut ? 1 : 0; return m; });
+  // one pass can be fooled by season or haze, so a tile counts only when most passes agree:
+  // "there now" = found in at least 2 of its last 3 clear passes; "since" = the earliest pass from which it is found in at least 70% of the clear passes up to now
+  const first = new Int16Array(N).fill(-1);
+  for (let t = 0; t < N; t++) {
+    const seen = []; for (let i = 0; i < nd; i++) if (T.v[i][t]) seen.push(i);
+    if (seen.length < 3) continue;
+    const l3 = seen.slice(-3); if (l3.reduce((a, i) => a + match[i][t], 0) < 2) continue;
+    let hit = 0, n = 0, f = l3[0];
+    for (let k = seen.length - 1; k >= 0; k--) { const i = seen[k]; n++; hit += match[i][t]; if (n >= 3 && hit / n >= .7) f = i; }
+    first[t] = f;
+  }
+  const area = match.map((m, i) => { let n = 0, v = 0; for (let t = 0; t < N; t++) { if (T.v[i][t]) v++; n += m[t]; } return {km2: n * .32 * .32, clear: v}; });
+  TLres = {dates: T.dates, match, first, area, kind}; TLmode = 'first'; TLv = nd - 1;
+  const ms = performance.now() - t0;
+  $('#tls').textContent = `${nd} passes · ${(nd * NS * 64 / 1e6).toFixed(1)} MB · ${ms < 1000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(1) + ' s'} · 0 images`;
+  renderTL(); draw();
+}
+function renderTL() {
+  const R = TLres, nd = R.dates.length, mx = Math.max(1, ...R.area.map(a => a.km2)), Wd = 300, Hh = 96, bw = Wd / nd;
+  const bars = R.area.map((a, i) => { const h = Math.max(1, a.km2 / mx * (Hh - 22)); return `<rect class="bar" data-i="${i}" x="${(i * bw + 2).toFixed(1)}" y="${(Hh - 16 - h).toFixed(1)}" width="${(bw - 4).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${i === TLv && TLmode === 'date' ? '#8fd3ff' : tlColor(i / Math.max(1, nd - 1))}"><title>${R.dates[i]}: ${Math.round(a.km2)} km²</title></rect>`; }).join('');
+  const lab = R.dates.map((d, i) => (i === 0 || i === nd - 1 || i === Math.floor(nd / 2)) ? `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${Hh - 3}" text-anchor="middle">${d.slice(0, 7)}</text>` : '').join('');
+  const med = R.area.map((a, i) => { const w = R.area.slice(Math.max(0, i - 1), i + 2).map(x => x.km2).sort((p, q) => p - q); return w[Math.floor(w.length / 2)]; });
+  const line = med.map((m, i) => `${i ? 'L' : 'M'}${(i * bw + bw / 2).toFixed(1)},${(Hh - 16 - Math.max(1, m / mx * (Hh - 22))).toFixed(1)}`).join('');
+  $('#tlc').innerHTML = `<svg viewBox="0 0 ${Wd} ${Hh}" role="img" aria-label="Area found at each pass">${bars}<path d="${line}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" opacity=".85"/>${lab}</svg>
+    <div class="tln">White line: the trend.${tip('Each bar is one pass read on its own: season and haze move it. The white line is the median of 3 passes. Map colors only count tiles found in most passes.')}</div>
+    <div class="tlm"><button data-m="first" class="${TLmode === 'first' ? 'on' : ''}">Color by since when</button><button data-m="date" class="${TLmode === 'date' ? 'on' : ''}">Show one pass</button></div>`;
+  $('#tlk').hidden = TLmode !== 'first'; $('#tlk').innerHTML = `<span>${R.dates[0].slice(0, 7)}</span><i></i><span>${R.dates[nd - 1].slice(0, 7)}</span>`;
+}
+$('#tlgo').onclick = () => runTL().catch(e => { $('#tls').textContent = 'Timeline unavailable here.'; $('#tlgo').hidden = false; });
+$('#tlc').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'), r = e.target.closest('rect.bar'); if (!TLres) return;
+  if (b) { TLmode = b.dataset.m; if (TLmode === 'date' && TLv == null) TLv = TLres.dates.length - 1; }
+  if (r) { TLmode = 'date'; TLv = +r.dataset.i; toast(`Pass of ${TLres.dates[TLv]}: ${Math.round(TLres.area[TLv].km2)} km² match`); }
+  renderTL(); draw();
+});
+
+/* ---------- free text: MiniLM (ONNX) in the browser, mean-pooled, then translated into the fingerprints' space ---------- */
+const TM = {ready: null, sess: null, vocab: null};
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+function bertTokens(text) {
+  const V = TM.vocab, out = [V['[CLS]']];
+  let t = text.replace(/[\u0000\ufffd]|[\u0001-\u001f\u007f-\u009f]/g, c => /[\t\n\r]/.test(c) ? ' ' : '');
+  t = t.toLowerCase().normalize('NFD').replace(/\p{Mn}/gu, '');
+  const words = t.split(/\s+/).filter(Boolean).flatMap(w => w.split(/([\p{P}\p{S}]|[!-\/:-@\[-`{-~])/u).filter(Boolean));
+  for (const w of words) {
+    if (w.length > 100) { out.push(V['[UNK]']); continue; }
+    const pieces = []; let st = 0, bad = false;
+    while (st < w.length) {
+      let end = w.length, cur = null;
+      while (st < end) { const sub = (st > 0 ? '##' : '') + w.slice(st, end); if (sub in V) { cur = V[sub]; break; } end--; }
+      if (cur == null) { bad = true; break; } pieces.push(cur); st = end;
+    }
+    if (bad) out.push(V['[UNK]']); else out.push(...pieces);
+  }
+  out.length = Math.min(out.length, 63); out.push(V['[SEP]']); return out;
+}
+const b64 = async url => { const t = (await (await fetch(url)).text()).trim(), bin = atob(t), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+let ort = null;
+async function modelBytes(base) {   // the plain ONNX file where the host serves it (GitHub Pages), otherwise the same bytes as base64 text
+  try { const r = await fetch(base + 'model_quantized.onnx'); const ct = r.headers.get('content-type') || ''; if (r.ok && !ct.includes('html')) { const u = new Uint8Array(await r.arrayBuffer()); if (u.length > 1e6) return u; } } catch (e) {}
+  return b64(base + 'model.txt');
+}
+async function textModel(base) {
+  if (TM.ready) return TM.ready;
+  TM.ready = (async () => {
+    const [mod, wasm, tj, mb] = await Promise.all([import(new URL('lib/ort.bundle.min.js', location.href).href), b64('lib/ort-wasm.txt'), fetch(base + 'tokenizer.json').then(r => r.json()), modelBytes(base)]);
+    ort = mod; ort.env.wasm.wasmBinary = wasm.buffer; ort.env.wasm.numThreads = 1;
+    TM.vocab = tj.model.vocab; TM.sess = await ort.InferenceSession.create(mb, {executionProviders: ['wasm']});
+    return TM;
+  })();
+  TM.ready.catch(() => { TM.ready = null; });
+  return TM.ready;
+}
+async function embedText(text, base) {
+  await textModel(base); const ids = bertTokens(text), n = ids.length;
+  const big = a => new ort.Tensor('int64', BigInt64Array.from(a.map(BigInt)), [1, n]);
+  const feeds = {input_ids: big(ids), attention_mask: big(ids.map(() => 1))};
+  if (TM.sess.inputNames.includes('token_type_ids')) feeds.token_type_ids = big(ids.map(() => 0));
+  const o = (await TM.sess.run(feeds))[TM.sess.outputNames[0]], h = o.data, D = o.dims[2], v = new Float32Array(D);
+  for (let i = 0; i < n; i++) for (let j = 0; j < D; j++) v[j] += h[i * D + j] / n;
+  let q = 0; for (let j = 0; j < D; j++) q += v[j] * v[j]; q = Math.sqrt(q) || 1; for (let j = 0; j < D; j++) v[j] /= q;
+  return v;
+}
+/* ---------- free text: any words, read by a small language model in this page ---------- */
+let FREEQ = null, TMAP = null;
+async function freeVector(text) {      // returns {t, c} in the words fingerprints' space, plus the timeline's
+  if (!TMAP) TMAP = await (async () => { const m = WD && WD.A ? {A: WD.A, a0: WD.a0, b: WD.b, b0: WD.b0} : await fetch('data/textmodel/textmap_v2.json').then(r => r.ok ? r.json() : null);
+    return m ? {m} : null; })();
+  if (!TMAP) return null;
+  const e = await embedText(text, 'data/textmodel/');
+  const proj = M => { const t = M.A.map((row, k) => { let v = M.a0[k]; for (let j = 0; j < e.length; j++) v += row[j] * e[j]; return v; }); let c = M.b0; for (let j = 0; j < e.length; j++) c += M.b[j] * e[j]; return {t, c}; };
+  return {main: proj(TMAP.m)};
+}
+function report(_h, ms, clicks, reused) {
+  last = {ms, clicks, reused}; const cut = cutOf(); let hit = 0; for (let i = 0; i < N; i++) if (score[i] > cut) hit++;
+  const km2 = hit * .32 * .32;
+  let html = `<div><b>${Math.round(km2).toLocaleString('en-US')} km²</b>found</div><div><b>${ms < 1000 ? Math.max(1, Math.round(ms)) + ' ms' : (ms / 1000).toFixed(1) + ' s'}</b>to ${reused ? 'apply the saved question to' : 'learn and search'} ${(M.nb * 2).toLocaleString('en-US')} fingerprints</div>
+    <div><b>${clicks}</b>${reused ? 'clicks: the question was saved' : 'clicks to define the question'}</div><div><b>0</b>bytes uploaded to orbit</div>`;
+  if (preset != null && preset >= 0) {
+    const k = PRE[preset].k; let tp = 0, fp = 0, fn = 0, tn = 0;
+    for (let i = 0; i < N; i++) { if (!both[i] || M.purity[i] < 80) continue; const y = M.label[i] === k, yh = score[i] > cut; if (y && yh) tp++; else if (!y && yh) fp++; else if (y) fn++; else tn++; }
+    html += `<div class="w"><b>${Math.round(tp / Math.max(1, tp + fp) * 100)}% correct</b>checked against ESA's map${tip(`${Math.round(tp / Math.max(1, tp + fp) * 100)}% of the answers agree with ESA's independent WorldCover map, which finds ${Math.round(tp / Math.max(1, tp + fn) * 100)}% of its ${esc(PRE[preset].n.toLowerCase())} here. Checked on the ${(tp + tn + fp + fn).toLocaleString('en-US')} tiles that are at least 80% one kind of land.`)}</div>`;
+  }
+  showOut(preset != null && preset >= 0 ? `<small>Asked with 30 examples</small>${esc(PRE[preset].n)}` : wphrase ? `<small>You asked, then corrected</small>“${esc(wphrase)}”` : '<small>Your question</small>Learned from your examples');
+  $('#res').innerHTML = html; gallery(score, cut); draw();
+}
+function runPreset(q, btn) {
+  const pi = PRE.findIndex(p => p.k === q.k);
+  reset(); preset = pi; chips(btn); pendingLib = q; setSev(PRE[pi].sev);
+  const k = q.k, cand = [], others = [];
+  for (let i = 0; i < N; i++) { if (!both[i] || M.purity[i] < 80) continue; (M.label[i] === k ? cand : others).push(i); }
+  if (cand.length < 40) { $('#res').innerHTML = `<div class="w">Too few ${esc(PRE[pi].n.toLowerCase())} tiles in this region. Try another question.</div>`; draw(); return; }
+  let s = 11 + pi; const rand = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const pick = n => arr => { const out = []; while (out.length < Math.min(n, arr.length)) { const c = arr[Math.floor(rand() * arr.length)]; if (!out.includes(c)) out.push(c); } return out; };
+  const yes = pick(30)(cand), no = pick(10)(others);
+  let n = 0, m = 0; const step = () => { if (n < yes.length) P.add(yes[n++]); else Nn.add(no[m++]); counts(); draw(); if (m < no.length) setTimeout(step, 30); else setTimeout(search, 250); };
+  step();
+}
+
+/* ---------- what changed: distance between the two passes' fingerprints ---------- */
+function changes() {
+  reset(); $('#chg').classList.add('on');
+  const d = new Float32Array(N), vals = [];
+  for (let t = 0; t < N; t++) { if (!both[t]) continue; let v = 0; const o = t * D; for (let j = 0; j < D; j++) v += (X.winter[o + j] - X.summer[o + j]) ** 2; d[t] = Math.sqrt(v); vals.push(d[t]); }
+  vals.sort((a, b) => a - b);
+  const q90 = vals[Math.floor(vals.length * .9)], q99 = vals[Math.floor(vals.length * .995)];
+  chg = new Float32Array(N); let n = 0;
+  for (let t = 0; t < N; t++) if (both[t] && d[t] > q90) { chg[t] = Math.min(1, (d[t] - q90) / (q99 - q90)); n++; }
+  $('#res').innerHTML = `<div><b>${Math.round(n * .32 * .32).toLocaleString('en-US')} km²</b>changed the most (top 10%)</div><div><b>0</b>images downloaded to compare</div>
+    <div class="w">Brighter = more change between the two passes.${tip('Brighter means a bigger change in the fingerprint between the two passes. Crops change with the seasons, so farmland moves a lot. Use ⇆ on the map to compare the two passes side by side.')}</div>`;
+  showOut('<small>Two passes compared</small>What changed since winter'); gallery(chg, 1e-6); draw();
+}
+}
+</script>
+</body>
+</html>
