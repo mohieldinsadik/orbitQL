@@ -2,7 +2,7 @@
 
 **Send the answer, not the image.** OrbitQL turns each 640 × 640 m satellite image tile into a
 **64-byte embedding** onboard. On the ground, those 64 bytes answer questions that nobody defined
-before launch, with the same accuracy as the full image, for about **1,000× less downlink**.
+before launch, with the same accuracy as the full image, for **536× less data** than the raw sensor tile.
 
 | Unseen questions, Sentinel-2 (EuroSAT, 13 bands) | Bytes per tile | Accuracy (K = 20 examples) |
 |---|---:|---:|
@@ -11,6 +11,8 @@ before launch, with the same accuracy as the full image, for about **1,000× les
 | **OrbitQL payload** | **64** | **97.7%** |
 | Classifier frozen onboard | 1 | cannot answer new classes |
 
+Bytes are those of the EuroSAT tile format (13 bands resampled to 10 m, 16 bits). At the sensor's native resolution and 12 bits, a 640 m tile is 34,304 B: 64 bytes are **536×** less, about 180× less than lossless compression.
+
 A progressive layout lets one embedding be sent in pieces: the first 16 bytes stay within 1 point, 32 bytes match the full image ([SPEC.md](SPEC.md) section 5).
 
 The codebook is frozen on 7 land-cover classes, then asked about 3 classes it never saw, averaged over
@@ -18,7 +20,7 @@ The codebook is frozen on 7 land-cover classes, then asked about 3 classes it ne
 
 Also measured ([RESULTS.md](RESULTS.md) sections 4–8): Landsat (96% of same-sensor) and Sentinel-1 radar (93% of
 optical) in the same index; 8-band and 4-band cameras at the level of the 13-band reference; a real 64 km region
-over two passes (7.6 GB → 4.6 MB); and questions typed **in words**, answered from 64-byte fingerprints of an
+over two passes (about 620 MB of raw sensor data → 1.2 MB); and questions typed **in words**, answered from 64-byte fingerprints of an
 11 MB encoder (96% of a large vision–language model). Very high resolution imagery needs 128 bytes.
 
 ## Why

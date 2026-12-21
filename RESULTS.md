@@ -15,8 +15,9 @@ Mean of 3 splits. Run: `python reproduce/unseen_questions.py`.
 | **OrbitQL 64 B** | **64** | **97.7%** | — |
 | **OrbitQL 128 B** | **128** | — | **99.1%** |
 
-64 bytes are 1,664× smaller than the raw tile and 1,026× smaller than its lossless (zlib) version
-(65,696 B). Standard 10-class classification: raw 97.3%, 64 B 96.3%, 128 B 97.7%.
+64 bytes are 1,664× smaller than this resampled tile and 1,026× smaller than its lossless (zlib) version
+(65,696 B). At the sensor's native resolution and 12 bits, a 640 m tile is 34,304 B: 64 bytes are **536×** smaller,
+about 180× smaller than lossless compression (2–3:1). Standard 10-class classification: raw 97.3%, 64 B 96.3%, 128 B 97.7%.
 
 The published figures came from the original script, which used scikit-learn's approximate (randomized)
 PCA; `orbitql_format.Codebook` uses an exact SVD, so a rerun may differ by a few tenths of a point.
@@ -34,6 +35,8 @@ within 1 point of the full data at K = 20.
 | Product quantization | 8 | 13,312 | 96.5% | −1.6 pt |
 | Binary code | 8 | 13,312 | 95.8% | −2.2 pt |
 | Product quantization | 1 | 106,496 | 76.2% | −21.9 pt |
+
+*About the ratios: "raw tile" here is the EuroSAT format, with all 13 bands resampled to 10 m and stored on 16 bits (106,496 B). At the sensor's native resolution (10, 20 and 60 m bands) and 12 bits, a 640 m tile is 34,304 B, so 64 bytes are **536×** less than the raw sensor data and about 180× less than its lossless compression (2–3:1). Divide the ratios in these tables by 3.1 to get native-sensor figures.*
 
 16 bytes pass the rule; 8 bytes do not. The 64-byte format stays the v0.1 standard because the onboard and
 cross-satellite results below were measured at 64 bytes.
@@ -117,7 +120,8 @@ A first attempt (unstable training, atmospherically corrected training data only
 ## 7. A real region, two passes — measured, interactive demo
 
 One 64 × 64 km Sentinel-2 region (western Nile Delta), passes of 29 July 2025 and 25 January 2026. A 640 m
-window every 320 m: ~36,000 fingerprints per pass, 7.6 GB of 13-band imagery → 4.6 MB at 64 B. Codebook fitted
+window every 320 m: ~36,000 fingerprints per pass, 7.6 GB of 13-band imagery → 4.6 MB at 64 B (overlapping windows, bands resampled to 10 m). Counting one fingerprint per
+non-overlapping 640 m tile, the two passes are about 1.2 MB, against about 620 MB of raw sensor data. Codebook fitted
 on EuroSAT only, never on this region. Questions defined on the ground with 30 examples and 10 counter-examples,
 checked against ESA WorldCover on windows that are at least 80% one land-cover type:
 

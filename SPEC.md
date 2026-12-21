@@ -67,7 +67,7 @@ For a whole scene, geolocation is sent once and each tile carries only its index
 | 28 | 66·n | tiles | {uint16 index, uint8[64] payload} | Tile k is at row k div `cols`, column k mod `cols` |
 
 A full Sentinel-2 granule (110 × 110 km, 171 × 171 tiles = 29,241) is about **1.9 MB** as a scene batch,
-against about 3.1 GB for the same 13 bands uncompressed at 10 m. Tiles can be omitted (clouds, sea, no interest).
+against about 1.0 GB of raw sensor data at native resolution and 12 bits (3.1 GB if all 13 bands are resampled to 10 m). Tiles can be omitted (clouds, sea, no interest).
 
 ## 5. Progressive payload — v0.2 draft (measured)
 
@@ -92,7 +92,7 @@ A receiver holding the first 8·k bytes rebuilds each dimension at k bits (centr
 
 Rule written before the test: 16-byte prefix within 1 point and 64 bytes within 0.5 point. It passes.
 Example: 16 bytes for every tile and the full 64 bytes for 10% of tiles average about 21 bytes per tile,
-roughly 5,000× less than the raw 13-band tiles.
+roughly 5,000× less than the resampled 13-band tiles, or about 1,600× less than the raw sensor data.
 
 Open for v0.2: a scene-batch field for the prefix length, refinement batches that carry bytes 16–63 for
 selected tile indices, and flag bit 1 in `flags` to mark the progressive layout.
