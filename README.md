@@ -4,6 +4,13 @@
 **64-byte embedding** onboard. On the ground, those 64 bytes answer questions that nobody defined
 before launch, with the same accuracy as the full image, for **536× less data** than the raw sensor tile.
 
+**[Try the live demo](https://mohieldinsadik.github.io/orbitQL/explorer/)**: type "water" or "industrial area" and see the
+answer on real Sentinel-2 passes over the Nile Delta, Alexandria and Ghent. Nothing to install.
+[Project page](https://mohieldinsadik.github.io/orbitQL/)
+
+**Status:** working prototype, tested on the ground with public Sentinel-2 images. It has not run on flight
+hardware or in orbit yet.
+
 | Unseen questions, Sentinel-2 (EuroSAT, 13 bands) | Bytes per tile | Accuracy (K = 20 examples) |
 |---|---:|---:|
 | Raw 13-band tile | 106,496 | 97.8% |
@@ -41,7 +48,7 @@ the full image at the size of a classification label.
 | [`tests/`](tests/) | Unit tests for the format |
 
 The encoder models (ONNX, int8 11 MB and fp32 45 MB) are attached to the
-[latest release](../../releases/latest).
+[latest release](../../releases).
 
 Not in this repository: the cross-satellite alignment and the multi-operator index.
 
