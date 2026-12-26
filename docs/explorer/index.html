@@ -114,15 +114,24 @@ main{position:relative;overflow:hidden;background:#000;touch-action:none}
 #tlc svg{width:100%;height:auto;display:block;margin-top:12px}#tlc rect.bar{cursor:pointer}#tlc text{font:10.5px Inter,sans-serif;fill:var(--dim)}
 .tlk[hidden]{display:none}.tln{font-size:11.5px;color:var(--dim);line-height:1.45;margin-top:8px}.tlk{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--dim);margin-top:8px}.tlk i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#3b82f6,#22d3ee,#a3e635,#facc15,#fb923c)}
 .tlm{display:flex;gap:6px;margin-top:10px}.tlm button{flex:1;border:1px solid var(--line);background:none;border-radius:9px;padding:8px;font-size:12.5px;cursor:pointer}.tlm button.on{border-color:var(--ac);color:var(--ac)}
+#intro .hon{font-size:13px;margin-top:10px;opacity:.85}
+.weak{border-color:#ffb36b!important}.bet{display:block;margin-top:8px;font-size:12.5px;line-height:1.5}.bet button{border:1px solid rgba(143,211,255,.45);background:none;color:var(--ac);border-radius:99px;padding:4px 10px;font-size:12.5px;cursor:pointer;margin:4px 2px 0 0}
+.ap{font-size:13px;line-height:1.5;color:var(--dim);margin:14px 0 0}.ab{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.ab div{border:1px solid var(--line);border-radius:12px;padding:12px;font-size:12px;line-height:1.4;color:var(--dim)}.ab b{display:block;font:400 26px/1.1 var(--d);color:var(--ink);margin-bottom:4px}
+.ct b{display:block;font-size:14px;font-weight:600}.ct span{display:block;font-size:13px;line-height:1.5;color:var(--dim);margin:4px 0 12px}.ct a,.tour a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--ink);color:#04060c;font-weight:600;font-size:14px;text-decoration:none}
+.tour{position:absolute;left:16px;bottom:16px;width:min(360px,calc(100% - 32px));background:rgba(9,14,25,.96);border:1px solid rgba(143,211,255,.45);border-radius:14px;padding:16px 18px;z-index:6;box-shadow:0 14px 40px rgba(0,0,0,.5)}.tour[hidden]{display:none}
+.tour small{color:var(--ac);font-size:12px}.tour b{display:block;font:500 18px/1.25 var(--d);margin:4px 0 6px}.tour p{margin:0;font-size:14px;line-height:1.5;color:var(--dim)}.tour div{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}.tour button{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);font-weight:600;font-size:14px;cursor:pointer}.tour button.p{background:var(--ink);color:#04060c}
+.hlt button>span{min-width:0;flex:1}.hlt em{flex:none}
+@media(max-width:820px){.tour{left:8px;bottom:8px;width:calc(100% - 16px);padding:12px 14px}.tour p{font-size:13px}.tour div{margin-top:10px}#intro{background:rgba(4,6,12,.93)}}
 @media(max-width:820px){.meter{display:none}#intro .flow{display:none}#intro p{font-size:15px}}
 @media(max-width:820px){.app{grid-template-columns:1fr;grid-template-rows:52vh minmax(0,1fr)}aside{order:2;border-right:0;border-top:1px solid var(--line)}main{order:1}.hd p{display:none}}
 </style>
 <div id="load"><div><b id="pct">0</b><i>Loading fingerprints</i></div></div>
 <div id="intro" role="dialog" aria-labelledby="ih"><div class="card">
-  <h1 id="ih">A satellite sent <b id="imb">4.6 MB</b> instead of <b id="igb">7.6 GB</b>.</h1>
-  <p id="ip">Every 640 m tile of this region became 64 bytes in orbit. Ask it anything, from the ground.</p>
-  <div class="flow"><span>Satellite reads each tile</span><i>→</i><span>64 bytes go down</span><i>→</i><span>You ask, here</span></div>
-  <div class="acts"><button class="p" id="iw">Ask the satellite</button><button id="ix">Explore the map</button></div>
+  <h1 id="ih"><b id="imb">1.3 MB</b> to search, instead of <b id="igb">685 MB</b> of images.</h1>
+  <p id="ip">Real satellite images, each 640 m tile turned into 64 bytes. Ask in plain words.</p>
+  <p class="hon">Prototype, encoded on the ground with a model small enough to run on board. Not flown yet.</p>
+  <div class="flow"><span>A real satellite image</span><i>→</i><span>64 bytes per tile</span><i>→</i><span>You ask, here</span></div>
+  <div class="acts"><button class="p" id="it">Show me in one minute</button><button id="ix">Explore on my own</button></div>
 </div></div>
 <div class="app">
 <aside>
@@ -131,7 +140,7 @@ main{position:relative;overflow:hidden;background:#000;touch-action:none}
     <div class="kpis" id="kpis"></div></div>
 
   <div class="st" id="ask">
-    <form id="wf" autocomplete="off"><div class="sbox"><input id="wq" list="wl" placeholder="Ask the satellite, e.g. water" aria-label="Ask the satellite in words"><button id="wgo" aria-label="Ask">Ask</button></div><datalist id="wl"></datalist></form>
+    <form id="wf" autocomplete="off"><div class="sbox"><input id="wq" list="wl" placeholder="Ask in words, e.g. water" aria-label="Ask in words"><button id="wgo" aria-label="Ask">Ask</button></div><datalist id="wl"></datalist></form>
     <p class="hint">Or click any tile on the map to find places like it.</p>
     <div class="hlt" id="hlt"></div>
   </div>
@@ -163,7 +172,14 @@ main{position:relative;overflow:hidden;background:#000;touch-action:none}
     <div class="chips" id="pre"></div>
   </details>
 
+  <details class="st dd" id="acc"><summary>How accurate is it?</summary>
+    <p class="ap">On 298 clear satellite images from 39 places around the world, with five land types:</p>
+    <div class="ab"><div><b>93%</b>right when it must always answer</div><div><b>98%</b>right when it is at least 60% sure (88% of the images)</div></div>
+    <table class="spec"><tr><td>Water</td><td>80 of 80</td></tr><tr><td>Towns and cities</td><td>80 of 80</td></tr><tr><td>Fields and grassland</td><td>61 of 64</td></tr><tr><td>Trees</td><td>31 of 38</td></tr><tr><td>Desert and bare ground</td><td>26 of 36</td></tr></table>
+    <p class="ap">An image counts only when two maps, ESA WorldCover and Esri Land Cover, agree on it. The model and the rules were fixed before the test. Weak spots: orchards, palm groves, dry land, and anything much smaller than 640 m.</p></details>
+
   <details class="st dd" id="eng"><summary>For engineers</summary><div id="spec"></div></details>
+  <div class="st ct"><b>Fly a satellite, or build its computer?</b><span>We are looking for ground tests on flight hardware. The test kit is ready.</span><a href="mailto:mohieldin.sadik@gmail.com?subject=OrbitQL%20ground%20test">Write to us</a></div>
   <div class="note" id="src"></div>
 </aside>
 <main id="mp">
@@ -171,6 +187,7 @@ main{position:relative;overflow:hidden;background:#000;touch-action:none}
   <div class="meter" id="meter"></div>
   <div class="toast" id="toast">Scroll to zoom · drag to move · click a tile to use it as an example</div>
   <div class="bar"><button id="cmp" aria-label="Compare winter and summer" title="Compare the two passes">⇆</button><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="zr" aria-label="Reset view">⤢</button></div>
+  <div class="tour" id="tour" hidden role="status"></div>
   <div class="split" id="splitw" hidden><span>Winter</span><input type="range" id="splitr" min="0" max="100" value="50" aria-label="Compare position"><span>Summer</span></div>
   <div class="bytes" id="hov"><div class="row"><canvas id="hc" width="64" height="64"></canvas><div><span id="hl"></span><code id="hx"></code></div></div></div>
 </main>
@@ -249,27 +266,33 @@ async function codesAt(stem, n, w) {        // stem without extension; PNG first
   M.nt = nt;
   const raw = NATIVE * nt * 2, cb = nt * 2 * 64;
   const dl = M.dates.map(d => d.date).join(' and ');
-  $('#kpis').innerHTML = `<div><b>${(nt * 2).toLocaleString('en-US')}</b>tiles, 2 passes</div><div><b>${fmtB(cb)}</b>sent, not ${fmtB(raw)}</div><div><b>0</b>images</div>`;
+  $('#kpis').innerHTML = `<div><b>${(nt * 2).toLocaleString('en-US')}</b>tiles, 2 passes</div><div><b>${fmtB(cb)}</b>to send, not ${fmtB(raw)}</div><div><b>0</b>images</div>`;
   renderSpec(raw, cb, dl);
-  $('#src').textContent = `Contains modified Copernicus Sentinel-2 data (${dl}). Reference map: ESA WorldCover. Encoder: ${M.encoder}. Codebook fitted on EuroSAT only, never on this region. Questions use the pass you select, or both.`;
+  $('#src').textContent = `Contains modified Copernicus Sentinel-2 data (${dl}). Reference map: ESA WorldCover. Encoder: ${M.encoder}. Codebook fitted on EuroSAT tiles. Questions use the pass you select, or both. Built with Meta Llama 3.`;
   $('#dt').style.gridTemplateColumns = '1fr 1fr 1fr';
   $('#dt').innerHTML = M.dates.map((d, i) => `<button data-s="${esc(d.season)}">${esc(d.season[0].toUpperCase() + d.season.slice(1))}<small style="display:block;font-size:12px;opacity:.7">${esc(new Date(d.date + 'T12:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'}))}</small></button>`).join('')
     + `<button data-s="both" class="on">Both<small style="display:block;font-size:12px;opacity:.7">passes</small></button>`;
   loadLib(); renderLib(); loadWords();
-  $('#ip').textContent = `Every 640 m tile of ${M.name} became 64 bytes in orbit, on two passes. Ask it anything, from the ground.`;
+  $('#ip').textContent = `Two real Sentinel-2 passes over ${M.name}. Each 640 m tile became 64 bytes. Ask in plain words, and see where.`;
   $('#rg').innerHTML = REGIONS.map(r => `<button data-r="${r.id}" class="${r === RG ? 'on' : ''}">${esc(r.name)}</button>`).join('');
   renderHL();
   $('#imb').textContent = fmtB(cb); $('#igb').textContent = fmtB(raw);
   $('#meter').innerHTML = `Images downloaded: <b>0</b> · fingerprints in this page: <b>${(nb * 2 * 64 / 1e6).toFixed(1)} MB</b>`;
   $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 800);
   fit(); draw(); setTimeout(() => $('#toast').style.opacity = 0, 5000);
-  setTimeout(() => ss.forEach(s => fetch(`${BASE}${s}.jpg`).then(r => r.ok ? r.blob() : null).then(b => b && createImageBitmap(b)).then(bm => { if (bm) { imgs[s] = bm; draw(); } }).catch(() => {})), 2500);
+  setTimeout(() => { READY = true; sharp(); }, 1500);
 })();
 
 /* ---------- view: unit = one 320 m step; the image spans GW + 1 steps ---------- */
 const cv = $('#cv'), cx = cv.getContext('2d'), mp = $('#mp');
 let W = 1, H = 1, dpr = 1, vs = 1, vx = 0, vy = 0;
 const S = () => GW + 1;
+let READY = false; const HD = {};
+function sharp(now) {      // full-resolution picture of a pass, fetched with the first answer or the first zoom
+  if (!now && (!READY || S() * vs * dpr < 1900)) return;
+  for (const s of split ? ['winter', 'summer'] : [season]) { if (HD[s]) continue; HD[s] = 1;
+    fetch(`${BASE}${s}.jpg`).then(r => r.ok ? r.blob() : null).then(b => b && createImageBitmap(b)).then(bm => { if (bm) { imgs[s] = bm; draw(); thumbs(); } }).catch(() => { HD[s] = 0; }); }
+}
 function size() { dpr = Math.min(devicePixelRatio, 2); W = mp.clientWidth; H = mp.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }
 function fit() { size(); vs = Math.min(W, H) / S() * .96; vx = (W - S() * vs) / 2; vy = (H - S() * vs) / 2; }
 new ResizeObserver(() => { if (!M) return; const ox = vx + S() * vs / 2 - W / 2, oy = vy + S() * vs / 2 - H / 2; size(); vx = W / 2 - S() * vs / 2 + ox; vy = H / 2 - S() * vs / 2 + oy; draw(); }).observe(mp);
@@ -278,7 +301,7 @@ const tileAt = (px, py) => { const c = Math.floor((px - vx) / vs - .5), r = Math
 const cell = t => [vx + (t % GW + .5) * vs, vy + (Math.floor(t / GW) + .5) * vs];
 
 function draw() {
-  if (!M) return;
+  if (!M || !imgs.winter || !imgs.summer) return; sharp();
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = '#000'; cx.fillRect(0, 0, W, H);
   cx.imageSmoothingEnabled = vs < 40; cx.globalAlpha = score || chg || wscore || sscore || TLres ? .42 : 1;
   const tlI = TLres ? (TLmode === 'date' ? TLv : TLres.dates.length - 1) : null;   // timeline views sit on a pass of the timeline itself
@@ -359,7 +382,7 @@ function showHover(t) {
   const r = Math.floor(t / GW), c = t % GW, im = imgs[season], k = im.width / S(), hc = $('#hc').getContext('2d');
   hc.drawImage(im, c * k, r * k, 2 * k, 2 * k, 0, 0, 64, 64);
   let hex = ''; const raw = RAW[season]; for (let j = 0; j < 64; j++) hex += raw[t * 64 + j].toString(16).padStart(2, '0') + (j % 16 === 15 ? ' ' : '');
-  $('#hl').textContent = `${season[0].toUpperCase() + season.slice(1)} pass · 640 m tile · 64 bytes sent to ground` + (score ? (score[t] > cutOf() ? ' · match' : ' · no match') : '');
+  $('#hl').textContent = `${season[0].toUpperCase() + season.slice(1)} pass · 640 m tile · 64 bytes` + (score ? (score[t] > cutOf() ? ' · match' : ' · no match') : '');
   $('#hx').textContent = hex.toUpperCase(); h.classList.add('on');
 }
 
@@ -445,22 +468,27 @@ function askWords(text) {
   reportWords(); setURL();
 }
 const WTOP = [.12, .06, .025];
+const SMALL = /\b(air ?planes?|aircraft|planes?|helicopters?|cars?|trucks?|vehicles?|bus(es)?|trains?|boats?|ships?|vessels?|yachts?|persons?|people|humans?|animals?|cows?|sheep|bikes?|bicycles?|containers?|swimming pools?|a house|a tree)\b/i;
+const STRONG = () => WD && WD.quality ? Object.keys(WD.quality).filter(p => p !== wphrase && WD.quality[p].q[2] >= 90).sort((a, b) => WD.quality[b].q[2] - WD.quality[a].q[2] || a.length - b.length).filter((p, i, A) => !A.slice(0, i).some(o => WD.quality[o].rule === WD.quality[p].rule)).slice(0, 3) : [];
+const better = () => { const s = STRONG(); return `<span class="bet">Click ✓ on the good ones below and OrbitQL learns your question.${s.length ? ` Strong questions here: ${s.map(p => `<button data-ask="${esc(p)}">${esc(p)}</button>`).join(' ')}` : ''}</span>`; };
+const weak = (p, t) => `<div class="w score weak"><b>Weak answer</b>only ${p}% correct on our test${tip(t)}${better()}</div>`;
 function wcut() { const v = WD.sorted; return v[Math.min(v.length - 1, Math.floor(v.length * WTOP[sev]))]; }
 function wquality() {
   if (last && last.free) {
     const n = FREEQ && FREEQ.note;
     const lm = 'Your words were read by a 23 MB language model running in this page.';
-    if (n && n.below != null) return `<div class="w score" style="border-color:#ffb36b"><b>${n.below}% correct</b>below our 85% bar${tip('Measured for this phrase on areas the encoder never trained on. The answer is shown so you can judge it. ' + lm)}</div>`;
+    if (n && n.below != null) return weak(n.below, 'Measured for this phrase on areas kept out of our training. The answer is shown so you can judge it. ' + lm);
     if (n && n['WorldCover 2021']) { const p = n['WorldCover 2021'][0], b = n['Esri 2024'] ? n['Esri 2024'][0] : null;
-      const why = `Measured for this phrase against ESA WorldCover 2021${b != null ? ` (Esri 2024: ${b}%)` : ''}, on areas the encoder never trained on. ` + lm;
+      const why = `Measured for this phrase against ESA WorldCover 2021${b != null ? ` (Esri 2024: ${b}%)` : ''}, on areas kept out of our training. ` + lm;
       return p >= 85 ? `<div class="w score"><b>${p}% correct</b>checked against ESA's map${tip(why)}</div>`
-        : `<div class="w score" style="border-color:#ffb36b"><b>${p}% correct</b>below our 85% bar${tip(why + ' The answer is shown so you can judge it.')}</div>`; }
-    return `<div class="w score" style="border-color:var(--line);background:none"><b style="font-size:18px">Not measured</b>judge the best matches below${tip('No reference map covers this phrase, so it has no score. ' + lm)}</div>`;
+        : weak(p, why + ' The answer is shown so you can judge it.'); }
+    if (SMALL.test(wphrase)) return `<div class="w score weak"><b>Too small to see</b>one tile is 640 m wide, so single objects like this are lost${tip('OrbitQL describes what a place is, not each object in it. These are only the places that sound closest to your words. ' + lm)}${better()}</div>`;
+    return `<div class="w score" style="border-color:var(--line);background:none"><b style="font-size:18px">Not checked</b>no map covers this phrase, so judge it yourself${tip('No reference map covers this phrase, so it has no score. ' + lm)}${better()}</div>`;
   }
   const Q = WD.quality && WD.quality[wphrase];
   if (!Q) return (WD.eye || []).includes(wphrase) ? `<div class="w"><b>Checked by eye</b>roads are not on the reference map${tip('This phrase was checked by looking at its best matches instead of being measured.')}</div>` : '';
   const p = Q.q[sev], best = Q.q[2];
-  return `<div class="w score"><b>${p}% correct</b>checked against ESA's map${tip(`Measured on areas this encoder never trained on, against ESA's independent WorldCover map. A tile counts as right if it holds ${esc(Q.rule)}.${p < 85 && sev < 2 ? ` “Only sure” in More tools gives ${best}%.` : ''}`)}</div>`;
+  return `<div class="w score"><b>${p}% correct</b>checked against ESA's map${tip(`Measured on areas kept out of our training, against ESA's independent WorldCover map. A tile counts as right if it holds ${esc(Q.rule)}.${p < 85 && sev < 2 ? ` “Only sure” in More tools gives ${best}%.` : ''}`)}</div>`;
 }
 function reportWords() {
   const cut = wcut(); let hit = 0; for (let i = 0; i < N; i++) if (wscore[i] >= cut) hit++;
@@ -473,9 +501,28 @@ $('#rg').addEventListener('click', e => { const b = e.target.closest('button'); 
 addEventListener('hashchange', () => { if ((location.hash.slice(1).split('?')[0] || 'nile') !== RG.id) location.reload(); });
 function closeIntro() { $('#intro').classList.add('off'); }
 $('#ix').onclick = closeIntro;
-$('#iw').onclick = () => { closeIntro(); if (WD) { askWords(WSUG[0]); $('#wq').focus(); } else { const b = document.querySelector('#pre .chip'); if (b) b.click(); } };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeIntro(); });
+$('#it').onclick = () => { closeIntro(); tour(0); };
+$('#intro').addEventListener('click', e => { if (e.target.id === 'intro') closeIntro(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeIntro(); $('#tour').hidden = true; } });
+$('#res').addEventListener('click', e => { const b = e.target.closest('[data-ask]'); if (b) askWords(b.dataset.ask); });
 $('#wf').addEventListener('submit', e => { e.preventDefault(); askWords($('#wq').value); });
+
+/* ---------- one-minute tour ---------- */
+const TW = {nile: ['water', 'canals and water'], alex: ['industrial area', 'the industrial zones'], ghent: ['industrial area', 'the Port of Ghent']}[RG.id];
+const TOUR = [
+  {t: 'Ask in words', d: `We asked for “${TW[0]}”. The blue tiles are the best matches: ${TW[1]}. The score is checked against ESA's own map.`, f: () => askWords(TW[0])},
+  {t: 'Or show it a place', d: 'One click on the map, and it finds similar places. No words needed. Here we clicked the best match.', f: () => { const t = GT[0]; if (t != null) similar(t); }},
+  {t: 'Correct it', d: 'Mark a match ✓ or ✗ and it learns at once, on the ground. Here we confirmed one. The satellite does not change.', f: () => { const t = GT[1]; if (t != null) teach(t, true); }},
+  {t: 'Download only what matters', d: 'Everything you just saw used the 64-byte fingerprints. The full images are needed only for the places you choose.', f: () => { askWords(TW[0]); }},
+  {t: 'What comes next', d: 'All of this runs on the ground today. The next step is to run the encoder on real flight hardware. The test kit is ready.', f: () => {}, end: 1}];
+function tour(i) {
+  const c = $('#tour'); if (i >= TOUR.length || i < 0) { c.hidden = true; return; }
+  if (!WD) { c.hidden = false; c.innerHTML = '<p>Loading the word search…</p>'; if ((tour.n = (tour.n || 0) + 1) < 60) setTimeout(() => tour(i), 250); else c.hidden = true; return; }
+  const s = TOUR[i]; s.f(); c.hidden = false;
+  c.innerHTML = `<small>${i + 1} of ${TOUR.length}</small><b>${s.t}</b><p>${s.d}</p><div>${s.end ? '<a href="mailto:mohieldin.sadik@gmail.com?subject=OrbitQL%20ground%20test">Write to us</a>' : ''}<button data-n="-1">${s.end ? 'Close' : 'Skip'}</button>${s.end ? '' : `<button class="p" data-n="${i + 1}">Next</button>`}</div>`;
+  const n = c.querySelector('.p, a'); if (n) n.focus({preventScroll: true});
+}
+$('#tour').addEventListener('click', e => { const b = e.target.closest('button'); if (b) tour(+b.dataset.n); });
 
 /* ---------- highlights, results panel, gallery, similar search, share, compare, engineers ---------- */
 const HLS = {nile: [
@@ -534,9 +581,15 @@ function gallery(arr, cut) {
     if (!near) order.push(t); if (order.length >= 8) break;
   }
   GT = order;
-  $('#gal').innerHTML = order.map(t => `<div class="gi${P.has(t) ? ' y' : Nn.has(t) ? ' n' : ''}" data-t="${t}"><canvas width="96" height="96" title="Zoom to this tile"></canvas><div class="gb"><button data-a="1" aria-label="Right">✓</button><button data-a="0" aria-label="Wrong">✗</button></div></div>`).join('') || '<span style="color:var(--dim);font-size:13px">No match at this level.</span>';
-  const im = imgs[season], k = im.width / S();
-  $('#gal').querySelectorAll('.gi').forEach(d => { const t = +d.dataset.t, r = Math.floor(t / GW), c = t % GW; d.querySelector('canvas').getContext('2d').drawImage(im, c * k, r * k, 2 * k, 2 * k, 0, 0, 96, 96); });
+  $('#gal').innerHTML = order.map(t => `<div class="gi${P.has(t) ? ' y' : Nn.has(t) ? ' n' : ''}" data-t="${t}"><canvas width="160" height="160" title="Zoom to this tile"></canvas><div class="gb"><button data-a="1" aria-label="Right">✓</button><button data-a="0" aria-label="Wrong">✗</button></div></div>`).join('') || '<span style="color:var(--dim);font-size:13px">No match at this level.</span>';
+  sharp(true); thumbs();
+}
+function thumbs() {      // each match with its surroundings (1.6 km); the frame is the 640 m tile
+  const im = imgs[season], k = im.width / S(), Z = 5;
+  $('#gal').querySelectorAll('.gi').forEach(d => {
+    const t = +d.dataset.t, r0 = Math.floor(t / GW), c0 = t % GW, r = Math.max(0, Math.min(S() - Z, r0 - 1.5)), c = Math.max(0, Math.min(S() - Z, c0 - 1.5)), g = d.querySelector('canvas').getContext('2d'), u = 160 / Z;
+    g.imageSmoothingQuality = 'high'; g.drawImage(im, c * k, r * k, Z * k, Z * k, 0, 0, 160, 160);
+    g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.5; g.strokeRect((c0 - c) * u, (r0 - r) * u, 2 * u, 2 * u); });
 }
 $('#gal').addEventListener('click', e => {
   const d = e.target.closest('.gi'); if (!d) return; const t = +d.dataset.t, a = e.target.closest('button');
@@ -584,14 +637,14 @@ function renderSpec(raw, cb, dl) {
   $('#spec').innerHTML = `<table class="spec">${[
     row('Region', `${esc(M.name)}, 64 × 64 km`),
     row('Passes', M.source && M.source.includes('L1C') ? `Sentinel-2 <b>L1C</b>, ${esc(dl)}: top-of-atmosphere, no atmospheric correction, the closest public data to what a satellite has on board. On the same passes, L1C beat corrected L2A on average: ${RG.id === 'alex' ? 'mean F1 over 5 questions 86.7 → 88.7 (trees 66 → 86% right; fields slightly lower, 83 → 81 F1)' : 'mean F1 over 4 questions 72.2 → 79.0 (towns 84 → 92% right, trees 16 → 34%)'}.` : `Sentinel-2 L2A (corrected on the ground), ${esc(dl)}. The L1C version of this region is pending: one of the two summer L1C tiles is missing from the public archive.`),
-    row('Tiles', `640 m, 13 bands. A satellite sends one fingerprint per tile: ${M.nt.toLocaleString('en-US')} per pass here. This page also reads the tiles in between (one every 320 m, ${M.nb.toLocaleString('en-US')} per pass) for a finer map`),
+    row('Tiles', `640 m, 13 bands. A satellite would send one fingerprint per tile: ${M.nt.toLocaleString('en-US')} per pass here. This page also reads the tiles in between (one every 320 m, ${M.nb.toLocaleString('en-US')} per pass) for a finer map`),
     row('Raw tile', `${NATIVE.toLocaleString('en-US')} bytes from the sensor: 4 bands at 10 m (64 × 64 px), 6 at 20 m (32 × 32), 3 at 60 m, 12 bits per sample`),
-    row('Sent down', `64 bytes per tile: <b>${Math.round(NATIVE / 64)}× less</b> than the raw sensor data, and still about ${Math.round(NATIVE / 64 / 3)}× less than lossless compression, which stays under 3:1 on optical images. Here: ${fmtB(raw)} → ${fmtB(cb)} for 2 passes`),
+    row('To send', `64 bytes per tile: <b>${Math.round(NATIVE / 64)}× less</b> than the raw sensor data, and still about ${Math.round(NATIVE / 64 / 3)}× less than lossless compression, which stays under 3:1 on optical images. Here: ${fmtB(raw)} → ${fmtB(cb)} for 2 passes`),
     row('Encoder', `${esc(M.encoder)}; int8 model 11.3 MB`),
     row('Compression', `${esc(M.codebook)}`),
     row('Onboard cost', `0.18 billion multiply-adds per tile; 1.85 ms per tile measured on a desktop CPU (int8); about 0.1–0.35 ms estimated on a Jetson Orin Nano class chip, to be measured on flight hardware`),
-    row('Words', `A second 11 MB student, distilled from IBM's Llama3-MS-CLIP and retrained on unlabeled Egyptian tiles${RG.id === 'ghent' ? ' (never on Belgium)' : ''}; phrases are encoded on the ground and projected into the same 64 numbers. It reads corrected L2A tiles: an L1C version scored within 0 to 3 points, but our rule fixed before the test kept the L2A version`),
-    row('Free text', `Any English words, read in your browser by all-MiniLM-L6-v2 (23 MB) and mapped into the words space by a linear map trained on 4,329 phrases, then centred on the average phrase. ${RG.id === 'ghent' ? 'Ghent was never used to train or tune anything: neither the encoders, nor the text map, nor the phrase list.' : `On 50 test phrases it never saw: ${RG.id === 'nile' ? '59.2% vs 58.1%' : '69.8% vs 69.4%'} for the real text encoder ("Only sure", WorldCover), within our 3-point rule.`} Each phrase shows its own measured score when a reference map covers it (${({nile: '1,028', alex: '1,272', ghent: '1,196'})[RG.id]} of 3,261 measurable phrases reach 85%).`),
+    row('Words', `A second 11 MB student, distilled from IBM's Llama3-MS-CLIP and retrained on unlabeled Egyptian tiles; phrases are encoded on the ground and projected into the same 64 numbers. It reads corrected L2A tiles: an L1C version scored within 0 to 3 points, but our rule fixed before the test kept the L2A version`),
+    row('Free text', `Any English words, read in your browser by all-MiniLM-L6-v2 (23 MB) and mapped into the words space by a linear map trained on 4,329 phrases, then centred on the average phrase. ${RG.id === 'ghent' ? 'We added Ghent after everything was built: no encoder, text map or phrase list was tuned on it. The public EuroSAT tiles behind the codebook come from all over Europe and may include parts of Belgium.' : `On 50 test phrases it never saw: ${RG.id === 'nile' ? '59.2% vs 58.1%' : '69.8% vs 69.4%'} for the real text encoder ("Only sure", WorldCover), within our 3-point rule.`} Each phrase shows its own measured score when a reference map covers it (${({nile: '1,028', alex: '1,272', ghent: '1,196'})[RG.id]} of 3,261 measurable phrases reach 85%).`),
     row('Validation', `ESA WorldCover. Clicks: tiles at least 80% one land type. Words: rules fixed before testing (for example a town tile holds at least 25% buildings), scored on 6.4 km checkerboard squares the encoder never trained on; phrases under 85% are not offered`),
     row('Search', `In your browser, no server: logistic regression on the fingerprints, or a dot product for words`),
     TLok ? row('Since when?', `10 clear passes from 2024 to 2026 (Sentinel-2 L1C), one fingerprint per 640 m tile. Over time, words use the L1C words model (held-out ${RG.id === 'alex' ? '66.8% vs 69.9%' : '58.5% vs 58.7%'} for the main one). A tile is colored only when most passes agree.`) : '',
@@ -770,7 +823,7 @@ function report(_h, ms, clicks, reused) {
   last = {ms, clicks, reused}; const cut = cutOf(); let hit = 0; for (let i = 0; i < N; i++) if (score[i] > cut) hit++;
   const km2 = hit * .32 * .32;
   let html = `<div><b>${Math.round(km2).toLocaleString('en-US')} km²</b>found</div><div><b>${ms < 1000 ? Math.max(1, Math.round(ms)) + ' ms' : (ms / 1000).toFixed(1) + ' s'}</b>to ${reused ? 'apply the saved question to' : 'learn and search'} ${(M.nb * 2).toLocaleString('en-US')} fingerprints</div>
-    <div><b>${clicks}</b>${reused ? 'clicks: the question was saved' : 'clicks to define the question'}</div><div><b>0</b>bytes uploaded to orbit</div>`;
+    <div><b>${clicks}</b>${reused ? 'examples: the question was saved' : 'examples behind this question'}</div><div><b>0</b>bytes to upload: the encoder never changes</div>`;
   if (preset != null && preset >= 0) {
     const k = PRE[preset].k; let tp = 0, fp = 0, fn = 0, tn = 0;
     for (let i = 0; i < N; i++) { if (!both[i] || M.purity[i] < 80) continue; const y = M.label[i] === k, yh = score[i] > cut; if (y && yh) tp++; else if (!y && yh) fp++; else if (y) fn++; else tn++; }

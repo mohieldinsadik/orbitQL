@@ -6,7 +6,7 @@
 <title>OrbitQL — The satellite you can query</title>
 <meta name="description" content="OrbitQL turns every 640 m of Earth into 64 bytes on board the satellite, so you can ask it anything from the ground.">
 <meta property="og:title" content="OrbitQL — The satellite you can query">
-<meta property="og:description" content="Every 640 m of Earth becomes 64 bytes in orbit. Ask it anything, from the ground.">
+<meta property="og:description" content="Every 640 m of Earth as 64 bytes, by a model small enough to run on board. Ask in plain words, from the ground.">
 <meta property="og:image" content="https://mohieldinsadik.github.io/orbitQL/img/poster.jpg"><meta property="og:url" content="https://mohieldinsadik.github.io/orbitQL/"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="description" content="OrbitQL turns every 640 m of Earth into a 64-byte fingerprint on board, so you can ask a satellite anything from the ground, after launch.">
@@ -169,7 +169,7 @@ footer{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;paddin
     <div class="hd rv"><span class="k">Measured on real Sentinel-2 imagery</span><h2>The whole picture, in a sliver of the data.</h2></div>
     <div class="nums">
       <div class="n rv"><b data-n="536" data-s="×" data-p="Less data">0</b><span>sent down. A 640 m tile holds 34&nbsp;KB of raw sensor data. We send 64&nbsp;bytes.</span></div>
-      <div class="n rv"><b data-n="64" data-s="B" data-p="Per 640 m tile">0</b><span>computed on board by an 11 MB encoder.</span></div>
+      <div class="n rv"><b data-n="64" data-s="B" data-p="Per 640 m tile">0</b><span>from an encoder small enough to run on board.</span></div>
       <div class="n rv"><b data-n="97" data-s="%" data-p="Asked in words">0</b><span>of answers right when you simply type “water”, checked against ESA's independent map.</span></div>
     </div>
   </div>
@@ -186,7 +186,7 @@ footer{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;paddin
 <section class="b" id="how">
   <div class="hd rv"><span class="k">How it works</span><h2>Three steps. No new hardware.</h2></div>
   <div class="wrap how">
-    <div class="st rv"><i>01</i><h3>Encode on board</h3><p>A small 11 MB model reads every 640 m tile as the satellite flies over.</p><div class="vis v1"></div></div>
+    <div class="st rv"><i>01</i><h3>Encode on board</h3><p>A small model, about 12 MB, reads every 640 m tile as the satellite flies over.</p><div class="vis v1"></div></div>
     <div class="st rv"><i>02</i><h3>Send 64 bytes</h3><p>Each tile goes down as a compact fingerprint, not an image.</p><div class="vis v2" id="hex"></div></div>
     <div class="st rv"><i>03</i><h3>Ask from the ground</h3><p>Type a question, or click a few examples. The answer comes back instantly.</p><div class="vis v3"><div class="q"><span id="typed"></span><em id="qsc">97% right</em></div></div></div>
   </div>
@@ -207,7 +207,7 @@ footer{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;paddin
   </div>
 </section>
 </main>
-<footer><span>© 2026 OrbitQL</span></footer>
+<footer><span>© 2026 OrbitQL. Prototype, tested on the ground with real Sentinel-2 images. Not flown yet. Contains modified Copernicus Sentinel data. Built with Meta Llama 3.</span></footer>
 
 <script>
 {
