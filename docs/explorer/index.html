@@ -173,10 +173,10 @@ main{position:relative;overflow:hidden;background:#000;touch-action:none}
   </details>
 
   <details class="st dd" id="acc"><summary>How accurate is it?</summary>
-    <p class="ap">On 298 clear satellite images from 39 places around the world, with five land types:</p>
-    <div class="ab"><div><b>93%</b>right when it must always answer</div><div><b>98%</b>right when it is at least 60% sure (88% of the images)</div></div>
-    <table class="spec"><tr><td>Water</td><td>80 of 80</td></tr><tr><td>Towns and cities</td><td>80 of 80</td></tr><tr><td>Fields and grassland</td><td>61 of 64</td></tr><tr><td>Trees</td><td>31 of 38</td></tr><tr><td>Desert and bare ground</td><td>26 of 36</td></tr></table>
-    <p class="ap">An image counts only when two maps, ESA WorldCover and Esri Land Cover, agree on it. The model and the rules were fixed before the test. Weak spots: orchards, palm groves, dry land, and anything much smaller than 640 m.</p></details>
+    <p class="ap">On 546 places around the world, all kept out of training, with eight land types:</p>
+    <div class="ab"><div><b>91%</b>right when it must always answer</div><div><b>96%</b>right when it is at least 60% sure (89% of the places)</div></div>
+    <table class="spec"><tr><td>Water</td><td>75 of 75</td></tr><tr><td>Trees</td><td>75 of 75</td></tr><tr><td>Towns and cities</td><td>75 of 75</td></tr><tr><td>Bare ground</td><td>74 of 75</td></tr><tr><td>Fields</td><td>72 of 75</td></tr><tr><td>Wetlands</td><td>19 of 21</td></tr><tr><td>Shrubs</td><td>55 of 75</td></tr><tr><td>Grassland</td><td>51 of 75</td></tr></table>
+    <p class="ap">The previous version got 84% on the same places. The rules were fixed before the test. Weak spots: grass, shrubs, ponds, fish farms, telling a lake from the sea, and anything much smaller than 640 m.</p></details>
 
   <details class="st dd" id="eng"><summary>For engineers</summary><div id="spec"></div></details>
   <div class="st ct"><b>Fly a satellite, or build its computer?</b><span>We are looking for ground tests on flight hardware. The test kit is ready.</span><a href="mailto:mohieldin.sadik@gmail.com?subject=OrbitQL%20ground%20test">Write to us</a></div>
@@ -209,7 +209,7 @@ const NATIVE = Math.round((4 * 4096 + 6 * 1024 + 3 * (640 / 60) ** 2) * 12 / 8);
 const fmtB = b => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(b >= 1e8 ? 0 : 1) + ' MB' : Math.round(b / 1e3) + ' KB';
 // free text (any English words, read by a 23 MB language model in the browser) is switched on only where our rule passed:
 // through the language model, the 50 test phrases must stay within 3 points of the real MS-CLIP text encoder.
-// With scores centred on the average phrase: Nile 59.2% vs 58.1%, Alexandria 69.8% vs 69.4% (both pass).
+// Measured again with the world encoder, on squares kept out of training.
 const FREE_OK = true;
 const tip = t => `<span class="info" tabindex="0" aria-label="${t.replace(/<[^>]+>/g, '')}"><i>i</i><span>${t}</span></span>`;
 const PRE = PRESETS[RG.id], QKEY = RG.id === 'nile' ? 'orbitql-explorer-questions' : 'orbitql-explorer-questions-' + RG.id;
@@ -488,7 +488,7 @@ function wquality() {
   const Q = WD.quality && WD.quality[wphrase];
   if (!Q) return (WD.eye || []).includes(wphrase) ? `<div class="w"><b>Checked by eye</b>roads are not on the reference map${tip('This phrase was checked by looking at its best matches instead of being measured.')}</div>` : '';
   const p = Q.q[sev], best = Q.q[2];
-  return `<div class="w score"><b>${p}% correct</b>checked against ESA's map${tip(`Measured on areas kept out of our training, against ESA's independent WorldCover map. A tile counts as right if it holds ${esc(Q.rule)}.${p < 85 && sev < 2 ? ` “Only sure” in More tools gives ${best}%.` : ''}`)}</div>`;
+  return `<div class="w score"><b>${p}% correct</b>checked against ESA's map${tip(`Measured on areas kept out of our training, against ESA's WorldCover map. A tile counts as right if it holds ${esc(Q.rule)}.${p < 85 && sev < 2 ? ` “Only sure” in More tools gives ${best}%.` : ''}`)}</div>`;
 }
 function reportWords() {
   const cut = wcut(); let hit = 0; for (let i = 0; i < N; i++) if (wscore[i] >= cut) hit++;
@@ -526,7 +526,7 @@ $('#tour').addEventListener('click', e => { const b = e.target.closest('button')
 
 /* ---------- highlights, results panel, gallery, similar search, share, compare, engineers ---------- */
 const HLS = {nile: [
-    {t: 'Every canal', d: 'Thin water lines, found from 64 bytes per tile', w: 'water'},
+    {t: 'Every canal', d: 'Thin water lines, found from 64 bytes per tile', w: 'canals'},
     {t: 'Where people live', d: 'Towns and villages among the fields', p: 50},
     {t: 'Sand dunes', d: 'Desert texture, asked in plain words', w: 'sand dunes'},
     {t: 'What changed since winter', d: 'Compare two passes without one image', c: 1}],
@@ -643,11 +643,11 @@ function renderSpec(raw, cb, dl) {
     row('Encoder', `${esc(M.encoder)}; int8 model 11.3 MB`),
     row('Compression', `${esc(M.codebook)}`),
     row('Onboard cost', `0.18 billion multiply-adds per tile; 1.85 ms per tile measured on a desktop CPU (int8); about 0.1–0.35 ms estimated on a Jetson Orin Nano class chip, to be measured on flight hardware`),
-    row('Words', `A second 11 MB student, distilled from IBM's Llama3-MS-CLIP and retrained on unlabeled Egyptian tiles; phrases are encoded on the ground and projected into the same 64 numbers. It reads corrected L2A tiles: an L1C version scored within 0 to 3 points, but our rule fixed before the test kept the L2A version`),
-    row('Free text', `Any English words, read in your browser by all-MiniLM-L6-v2 (23 MB) and mapped into the words space by a linear map trained on 4,329 phrases, then centred on the average phrase. ${RG.id === 'ghent' ? 'We added Ghent after everything was built: no encoder, text map or phrase list was tuned on it. The public EuroSAT tiles behind the codebook come from all over Europe and may include parts of Belgium.' : `On 50 test phrases it never saw: ${RG.id === 'nile' ? '59.2% vs 58.1%' : '69.8% vs 69.4%'} for the real text encoder ("Only sure", WorldCover), within our 3-point rule.`} Each phrase shows its own measured score when a reference map covers it (${({nile: '1,028', alex: '1,272', ghent: '1,196'})[RG.id]} of 3,261 measurable phrases reach 85%).`),
-    row('Validation', `ESA WorldCover. Clicks: tiles at least 80% one land type. Words: rules fixed before testing (for example a town tile holds at least 25% buildings), scored on 6.4 km checkerboard squares the encoder never trained on; phrases under 85% are not offered`),
+    row('Words', `A second 11 MB encoder, trained on 243,000 tiles from 27,000 places around the world. It learned from Llama3-MS-CLIP (IBM and ESA), ESA's land cover map and Google's AlphaEarth. The words are matched to the 64 bytes on the ground, so search can improve without touching the satellite. It reads corrected L2A tiles. The AlphaEarth Foundations Satellite Embedding dataset is produced by Google and Google DeepMind. Built with Meta Llama 3`),
+    row('Free text', `Any English words, read in your browser by all-MiniLM-L6-v2 (23 MB) and mapped into the words space by a linear map trained on 4,329 phrases, then centred on the average phrase. On our 95 test phrases: ${({nile: '75.9% vs 76.5%', alex: '82.8% vs 78.4%', ghent: '63.9% vs 61.6%'})[RG.id]} for the real text encoder ("Only sure", WorldCover), within our 3-point rule. Each phrase shows its own measured score when a reference map covers it (${({nile: '1,497', alex: '1,394', ghent: '1,500'})[RG.id]} of ${({nile: '2,675', alex: '2,675', ghent: '2,675'})[RG.id]} measurable phrases reach 85%).`),
+    row('Validation', `ESA WorldCover. Clicks: tiles at least 80% one land type. Words: rules fixed before testing (for example a town tile holds at least 25% buildings), scored on 6.4 km checkerboard squares kept out of training. The words encoder also learned from ESA's map elsewhere in the world, so its fairest score is the 546-place test`),
     row('Search', `In your browser, no server: logistic regression on the fingerprints, or a dot product for words`),
-    TLok ? row('Since when?', `10 clear passes from 2024 to 2026 (Sentinel-2 L1C), one fingerprint per 640 m tile. Over time, words use the L1C words model (held-out ${RG.id === 'alex' ? '66.8% vs 69.9%' : '58.5% vs 58.7%'} for the main one). A tile is colored only when most passes agree.`) : '',
+    TLok ? row('Since when?', `10 clear passes from 2024 to 2026 (Sentinel-2 L1C), one fingerprint per 640 m tile. Over time, words still use our earlier L1C words model, not the world version. A tile is colored only when most passes agree.`) : '',
     row('Open format', `<a href="${BASE}codes_winter.txt" target="_blank" rel="noopener">winter fingerprints</a> · <a href="${BASE}codes_summer.txt" target="_blank" rel="noopener">summer</a> · <a href="${BASE}meta.json" target="_blank" rel="noopener">metadata</a> (base64, 64 bytes per tile, row-major grid)`)
   ].join('')}</table>`;
 }
